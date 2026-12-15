@@ -50,3 +50,9 @@
 - 구글 폼 화면 구조에 맞춰 입력하므로, 구글이 화면을 바꾸면 동작하지 않을 수 있습니다.
 - 질문을 **추가**하는 방식입니다. 이미 질문이 있는 폼에서 실행하면 그 뒤에 이어서 들어갑니다. 새 빈 양식이면 처음의 빈 질문부터 채웁니다.
 - 필요한 권한은 현재 탭에서만 동작하는 `activeTab`, `scripting` 두 가지이며 외부로 데이터를 보내지 않습니다.
+
+## 마크다운을 엑셀 양식으로 바꾸기
+이미 `설문지.md`가 있다면 아래 명령으로 엑셀 양식 파일을 만들 수 있습니다. (프로젝트 폴더의 `chrome-extension` 안에서 실행)
+```powershell
+powershell -ExecutionPolicy Bypass -File tools\build-template.ps1 -FromMd ..\docs\설문지.md -Out ..\docs\설문지.xlsx
+```

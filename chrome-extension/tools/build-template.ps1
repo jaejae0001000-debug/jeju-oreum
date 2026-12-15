@@ -1,6 +1,13 @@
 ﻿# 엑셀 양식(빈 양식)과 예시 파일(제주 설문 10문항)을 만듭니다.
 # 사용법: powershell -ExecutionPolicy Bypass -File tools\build-template.ps1
 # 결과:   template\survey-template.xlsx , template\survey-sample.xlsx
+#
+# 설문지.md 를 엑셀 양식으로 바꾸려면:
+#   powershell -ExecutionPolicy Bypass -File tools\build-template.ps1 -FromMd ..\docs\설문지.md -Out ..\docs\설문지.xlsx
+param(
+  [string]$FromMd = '',
+  [string]$Out = ''
+)
 
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.IO.Compression
@@ -93,6 +100,35 @@ function New-Xlsx([string]$path, [string]$formTitle, [string]$formDesc, $questio
   }
   $zip.Dispose(); $fs.Dispose()
   Write-Host "만듦: $path"
+}
+
+# ---- 마크다운(설문지.md) → 엑셀 ----
+if ($FromMd) {
+  if (-not $Out) { throw '-Out (저장할 .xlsx 경로)를 함께 지정해 주세요.' }
+  $mdPath = (Resolve-Path $FromMd).Path
+  $lines = [IO.File]::ReadAllLines($mdPath, [Text.Encoding]::UTF8)
+  $mdTitle = ''; $mdDesc = ''; $qs = @(); $cur = $null
+  foreach ($raw in $lines) {
+    $line = $raw.Trim()
+    if (-not $line) { continue }
+    if (-not $mdTitle -and $line -match '^#\s+(.+)$') { $mdTitle = $Matches[1].Trim(); continue }
+    if ($line -match '^\*\*Q(\d+)\.\s*(.+?)\*\*$') {
+      $cur = [pscustomobject]@{ No = [int]$Matches[1]; Title = $Matches[2].Trim(); Options = New-Object System.Collections.ArrayList }
+      $qs += $cur; continue
+    }
+    if ($cur -and $line -match '^[-*]\s+(?:[①-⑳]\s*|\d+[.)]\s*)?(.+)$') { [void]$cur.Options.Add($Matches[1].Trim()); continue }
+    if (-not $cur -and $mdTitle -and -not $mdDesc -and $line -notmatch '^(#|---|>|[-*]\s)') { $mdDesc = $line }
+  }
+  $rows = @()
+  foreach ($q in $qs) {
+    if ($q.Options.Count -eq 0) { $type = '장문형'; $req = 'N' }
+    elseif ($q.Title -match '모두\s*선택') { $type = '체크박스'; $req = 'Y' }
+    else { $type = '객관식'; $req = 'Y' }
+    $rows += ,(@($q.No, $q.Title, $type, $req) + @($q.Options))
+  }
+  $outPath = if ([IO.Path]::IsPathRooted($Out)) { $Out } else { Join-Path (Get-Location) $Out }
+  New-Xlsx $outPath $mdTitle $mdDesc $rows
+  return
 }
 
 # ---- 빈 양식 ----
