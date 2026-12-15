@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>설문지 자동 입력</title>
+<style>
+  body { width: 340px; margin: 0; padding: 16px; font: 14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #2b2f33; }
+  h1 { font-size: 16px; margin: 0 0 4px; color: #0a4f58; }
+  p.sub { margin: 0 0 12px; color: #6c7378; font-size: 12.5px; }
+  input[type=file] { width: 100%; margin-bottom: 10px; }
+  label.opt { display: block; margin: 4px 0; font-size: 13px; }
+  button { width: 100%; margin-top: 10px; padding: 10px; font: inherit; font-weight: 700; color: #fff; background: #f28c28; border: 0; border-radius: 8px; cursor: pointer; }
+  button:disabled { background: #d9d2c2; cursor: not-allowed; }
+  #preview { margin-top: 10px; max-height: 150px; overflow: auto; font-size: 12.5px; background: #fbf6ec; border-radius: 8px; padding: 8px 10px; display: none; }
+  #preview ol { margin: 4px 0 0; padding-left: 18px; }
+  #msg { margin-top: 10px; font-size: 12.5px; min-height: 18px; }
+  #msg.err { color: #b3261e; }
+  #msg.ok { color: #0a4f58; }
+</style>
+</head>
+<body>
+  <h1>설문지 자동 입력</h1>
+  <p class="sub">구글 폼 <b>수정 화면</b>을 열어 두고, 설문지.md 파일을 선택하세요.</p>
+
+  <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+
+  <label class="opt"><input type="checkbox" id="optTitle" checked> 폼 제목·설명도 입력</label>
+
+  <div id="preview"></div>
+  <button id="run" disabled>폼에 자동 입력하기</button>
+  <div id="msg" role="status"></div>
+
+  <script src="parser.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
