@@ -1,0 +1,98 @@
+{
+  "title": "설문대할망이 들려주는 제주 오름 여섯 곳",
+  "narrator": "설문대할망",
+  "intro": "아이고, 우리 손주 왔구나. 이리 앉아 보거라. 이 할망이 누구냐고? 한라산을 베개 삼아 누워 자던 설문대할망이 아니더냐. 내가 치마폭에 흙을 담아 나르다 흘린 것들이 오름이 되었다고들 하지. 제주에 오름이 삼백예순 개가 넘는데, 하나같이 모양도 사연도 다르단다. 그중 여섯 곳만 들려주마.",
+  "outro": "자, 높이랑 걷는 시간은 이 할망 눈대중이니 대강으로만 알아 두거라. 길이 막혔는지, 예약이 필요한지는 가기 전에 꼭 알아보고. 조심히 다녀오너라, 우리 강아지.",
+  "oreums": [
+    {
+      "id": 1,
+      "name": "성산일출봉",
+      "location": "서귀포시 성산읍 성산리",
+      "elevationM": 180,
+      "relativeHeightM": null,
+      "walk": {
+        "summitMinutes": "약 25",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["겨울", "봄"],
+      "seasonNote": "겨울 맑은 날 새벽에 일출을 보고, 봄엔 둘레에 노란 유채꽃이 피니 그때도 좋지.",
+      "story": "바다에서 불쑥 솟은 모양이 커다란 성곽 같지 않더냐. 오천 년 전쯤 얕은 바닷속에서 불이 터져 생겼다는데, 2007년에 유네스코가 세계자연유산으로 정해 주었단다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 2,
+      "name": "새별오름",
+      "location": "제주시 애월읍 봉성리",
+      "elevationM": 519,
+      "relativeHeightM": 119,
+      "walk": {
+        "summitMinutes": "약 30",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["가을", "늦겨울", "초봄"],
+      "seasonNote": "가을 억새가 은빛으로 출렁일 때가 제일이고, 늦겨울 끝자락엔 정월대보름 들불축제도 열린단다.",
+      "story": "저녁 하늘에 외롭게 뜬 샛별 같다고 새별이라 불렀지. 고려 말에 최영 장군이 목호의 난을 잠재운 싸움터라고도 전해 온다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 3,
+      "name": "다랑쉬오름",
+      "location": "제주시 구좌읍 세화리",
+      "elevationM": 382,
+      "relativeHeightM": 227,
+      "walk": {
+        "summitMinutes": "약 20~30",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["가을"],
+      "seasonNote": "억새 일렁이고 하늘 맑은 가을이 좋단다.",
+      "story": "분화구가 보름달처럼 둥글고 고와서 '오름의 여왕'이라 부르지. 이름도 달(月)과 닿아 있어서 월랑봉이라고도 한단다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 4,
+      "name": "용눈이오름",
+      "location": "제주시 구좌읍 종달리",
+      "elevationM": 248,
+      "relativeHeightM": 88,
+      "walk": {
+        "summitMinutes": "약 20",
+        "roundTripMinutes": "약 40~60"
+      },
+      "bestSeasons": ["가을", "여름"],
+      "seasonNote": "가을 억새도 좋고, 여름 푸른 능선도 좋지.",
+      "story": "용이 누워 있는 모습 같다고 용눈이라 했단다. 이 부드러운 능선을 어찌나 좋아했는지 사진작가 김영갑이 두고두고 카메라에 담았지.",
+      "visitorNotice": "정상이 하도 밟혀 상하는 바람에 한동안 문을 닫았다가 2023년 7월에 다시 열었단다. 정해진 길로만 다니고, 풀어놓은 말들한테는 가까이 가지 말거라. 들어가는 값도 주차 값도 없으니 마음 편히 다녀가거라."
+    },
+    {
+      "id": 5,
+      "name": "따라비오름",
+      "location": "서귀포시 표선면 가시리",
+      "elevationM": 342,
+      "relativeHeightM": 107,
+      "walk": {
+        "summitMinutes": "약 20",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["가을"],
+      "seasonNote": "가을 억새가 곱게 물들 때란다.",
+      "story": "분화구 셋에 봉우리 여섯이 굽이굽이 이어진 선이 어찌나 고운지 '오름의 여왕'이라 부르지. 이름은 땅 생김이 옛 농기구 '따비'를 닮아서 붙었다는 말이 있단다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 6,
+      "name": "아부오름",
+      "location": "제주시 구좌읍 송당리",
+      "elevationM": 301,
+      "relativeHeightM": 51,
+      "walk": {
+        "summitMinutes": "약 5",
+        "roundTripMinutes": "약 30 (분화구 둘레길 약 1.4km 포함)"
+      },
+      "bestSeasons": ["가을"],
+      "seasonNote": "가을 억새와 분화구 둘레길이 좋지.",
+      "story": "이름이 '아버지'와 닿아 있다는 말도 있지만 근거는 확실치 않단다. 옛 지도에 적힌 '앞오름'에서 왔다는 말이 더 그럴듯하지.",
+      "visitorNotice": null
+    }
+  ]
+}
