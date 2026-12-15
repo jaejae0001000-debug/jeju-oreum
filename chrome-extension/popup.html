@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <title>설문지 자동 입력</title>
 <style>
-  body { width: 340px; margin: 0; padding: 16px; font: 14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #2b2f33; }
+  body { width: 350px; margin: 0; padding: 16px; font: 14px/1.5 "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #2b2f33; }
+  .head { display: flex; justify-content: space-between; align-items: baseline; }
   h1 { font-size: 16px; margin: 0 0 4px; color: #0a4f58; }
-  p.sub { margin: 0 0 12px; color: #6c7378; font-size: 12.5px; }
-  input[type=file] { width: 100%; margin-bottom: 10px; }
-  label.opt { display: block; margin: 4px 0; font-size: 13px; }
+  #ver { font-size: 11.5px; color: #6c7378; }
+  p.sub { margin: 0 0 10px; color: #6c7378; font-size: 12.5px; }
+  .step { font-weight: 700; font-size: 13px; margin: 10px 0 4px; }
+  .links { display: flex; gap: 8px; }
+  .links a { flex: 1; text-align: center; padding: 8px 6px; font-size: 13px; font-weight: 700; color: #0a4f58; background: #d9f0f0; border-radius: 8px; text-decoration: none; }
+  .links a:hover { background: #c4e6e6; }
+  input[type=file] { width: 100%; }
+  label.opt { display: block; margin: 8px 0 0; font-size: 13px; }
   button { width: 100%; margin-top: 10px; padding: 10px; font: inherit; font-weight: 700; color: #fff; background: #f28c28; border: 0; border-radius: 8px; cursor: pointer; }
   button:disabled { background: #d9d2c2; cursor: not-allowed; }
   #preview { margin-top: 10px; max-height: 150px; overflow: auto; font-size: 12.5px; background: #fbf6ec; border-radius: 8px; padding: 8px 10px; display: none; }
@@ -19,18 +25,27 @@
 </style>
 </head>
 <body>
-  <h1>설문지 자동 입력</h1>
-  <p class="sub">구글 폼 <b>수정 화면</b>을 열어 두고, 설문지.md 파일을 선택하세요.</p>
+  <div class="head"><h1>설문지 자동 입력</h1><span id="ver"></span></div>
+  <p class="sub">엑셀로 질문을 적어 올리면 열려 있는 구글 폼에 자동으로 입력해요.</p>
 
-  <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+  <div class="step">① 엑셀 양식 받기</div>
+  <div class="links">
+    <a href="template/survey-template.xlsx" download="설문지_양식.xlsx">빈 양식 다운로드</a>
+    <a href="template/survey-sample.xlsx" download="설문지_예시.xlsx">예시 다운로드</a>
+  </div>
 
+  <div class="step">② 작성한 파일 올리기</div>
+  <input type="file" id="file" accept=".xlsx,.md,.markdown,.txt">
   <label class="opt"><input type="checkbox" id="optTitle" checked> 폼 제목·설명도 입력</label>
 
   <div id="preview"></div>
+
+  <div class="step">③ 구글 폼 수정 화면에서 실행</div>
   <button id="run" disabled>폼에 자동 입력하기</button>
   <div id="msg" role="status"></div>
 
   <script src="parser.js"></script>
+  <script src="xlsx.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

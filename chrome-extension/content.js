@@ -118,8 +118,9 @@
         document.execCommand('insertText', false, q.title);
         await sleep(300);
 
-        await setType(q.type === 'multi' ? '체크박스' : q.type === 'text' ? '장문형' : '객관식 질문');
-        if (q.type !== 'text') { await fillOptions(q.options); }
+        var typeLabel = { multi: '체크박스', text: '장문형', short: '단답형' }[q.type] || '객관식 질문';
+        await setType(typeLabel);
+        if (q.type === 'single' || q.type === 'multi') { await fillOptions(q.options); }
         await setRequired(!!q.required);
       }
 

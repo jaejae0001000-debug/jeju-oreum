@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "구글 폼 설문지 자동 입력",
-  "version": "1.0.0",
-  "description": "설문지.md 파일을 올리면 열려 있는 구글 폼에 질문과 선택지를 자동으로 입력합니다.",
+  "version": "1.1.0",
+  "description": "엑셀(.xlsx) 또는 마크다운으로 적은 설문지를 열려 있는 구글 폼에 자동으로 입력합니다.",
   "permissions": ["activeTab", "scripting"],
   "host_permissions": ["https://docs.google.com/forms/*"],
   "action": {
