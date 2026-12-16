@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f6f7a">
+<title>지금제주 (가칭) - 제주 여행 도우미</title>
+<style>
+  :root {
+    --sea: #0f6f7a; --sea-deep: #0a4f58; --sea-light: #d9f0f0;
+    --tangerine: #f28c28; --basalt: #2b2f33; --stone: #5c6368; --sand: #fbf6ec; --line: #e4ddcc;
+    --ok: #1f7a4d; --ok-bg: #e3f4ea; --warn: #8a5a00; --warn-bg: #fff1cc; --stop: #b3261e; --stop-bg: #fde7e5;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--basalt); background: #dfe9e8; line-height: 1.5; }
+  .phone { max-width: 430px; height: 100dvh; margin: 0 auto; background: var(--sand); display: flex; flex-direction: column; position: relative; overflow: hidden; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 10px 40px rgba(0,0,0,.15); }
+  @media (min-width: 500px) { .phone { height: min(900px, 100dvh); margin-top: max(0px, calc((100dvh - 900px) / 2)); border-radius: 28px; } }
+
+  .topbar { background: var(--sea); color: #fff; padding: calc(env(safe-area-inset-top) + 12px) 18px 12px; display: flex; align-items: center; gap: 10px; flex: none; }
+  .topbar h1 { margin: 0; font-size: 19px; flex: 1; }
+  .topbar .back { background: rgba(255,255,255,.18); color: #fff; border: 0; border-radius: 12px; min-width: 44px; min-height: 44px; font: inherit; font-size: 20px; cursor: pointer; }
+  .view { flex: 1; overflow-y: auto; padding: 16px 18px 24px; animation: in .25s ease; }
+  @keyframes in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .view { animation: none; } }
+  .view:focus { outline: none; }
+
+  .tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabs button { font: inherit; background: none; border: 0; min-height: 58px; font-weight: 700; font-size: 13px; color: var(--stone); cursor: pointer; display: grid; place-items: center; gap: 0; padding: 6px 0; }
+  .tabs button span.ic { font-size: 20px; line-height: 1; }
+  .tabs button[aria-current="page"] { color: var(--sea-deep); box-shadow: inset 0 3px 0 var(--tangerine); }
+
+  /* 버튼 */
+  .btn { font: inherit; font-size: 16px; font-weight: 800; min-height: 52px; width: 100%; padding: 0 16px; border-radius: 14px; border: 2px solid transparent; cursor: pointer; text-decoration: none; display: grid; place-items: center; text-align: center; }
+  .btn:focus-visible, .tabs button:focus-visible, .back:focus-visible, .card:focus-visible, .chipbtn:focus-visible { outline: 3px solid var(--basalt); outline-offset: 2px; }
+  .btn-primary { background: var(--tangerine); color: var(--basalt); } .btn-primary:active { background: #e07d1a; }
+  .btn-secondary { background: #fff; color: var(--sea-deep); border-color: var(--sea); }
+  .btn-text { background: transparent; color: var(--sea-deep); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+  .stack { display: grid; gap: 10px; }
+
+  /* 시작 */
+  .hero { margin: -16px -18px 16px; background: linear-gradient(#bfe6e8, var(--sand)); }
+  .hero svg { display: block; width: 100%; height: auto; }
+  .big { font-size: 28px; line-height: 1.3; font-weight: 900; color: var(--sea-deep); margin: 4px 0 10px; }
+  .lead { color: var(--stone); font-size: 15.5px; margin: 0 0 18px; }
+  .regions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
+  .chipbtn { font: inherit; font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 99px; border: 2px solid var(--line); background: #fff; color: var(--basalt); cursor: pointer; }
+  .chipbtn[aria-pressed="true"] { border-color: var(--sea); background: var(--sea-light); color: var(--sea-deep); }
+  .small { font-size: 12.5px; color: var(--stone); }
+
+  /* 상태·카드 */
+  .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+  .demo { display: inline-block; background: var(--sea-light); color: var(--sea-deep); font-weight: 800; font-size: 12px; border-radius: 99px; padding: 3px 10px; }
+  .filters { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
+  .card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-left-width: 8px; border-radius: 16px; padding: 12px 14px 14px; margin: 0 0 12px; cursor: pointer; }
+  .card.ok, .detail.ok { border-left-color: var(--ok); } .card.warn, .detail.warn { border-left-color: var(--warn); } .card.stop, .detail.stop { border-left-color: var(--stop); }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 99px; font-weight: 800; font-size: 13.5px; margin-bottom: 6px; }
+  .badge i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-style: normal; font-size: 12px; }
+  .ok .badge { background: var(--ok-bg); color: var(--ok); } .ok .badge i { background: var(--ok); }
+  .warn .badge { background: var(--warn-bg); color: var(--warn); } .warn .badge i { background: var(--warn); }
+  .stop .badge { background: var(--stop-bg); color: var(--stop); } .stop .badge i { background: var(--stop); }
+  .card h3 { margin: 0; font-size: 19px; } .card .where { margin: 0 0 6px; font-size: 13px; color: var(--stone); }
+  .card .msg { margin: 0 0 6px; font-weight: 700; font-size: 15px; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--stone); margin: 0; padding: 0; list-style: none; }
+
+  .detail { background: #fff; border: 1px solid var(--line); border-left-width: 8px; border-radius: 16px; padding: 14px 16px 16px; margin-bottom: 14px; }
+  .detail h2 { margin: 0 0 4px; font-size: 24px; }
+  .detail .msg { font-size: 17px; font-weight: 800; margin: 4px 0 8px; }
+  dl.info { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14.5px; }
+  dl.info dt { color: var(--stone); font-weight: 700; } dl.info dd { margin: 0; }
+  .asof { font-size: 12.5px; color: var(--stone); border-top: 1px dashed var(--line); margin: 12px 0 0; padding-top: 8px; }
+  .note { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
+  h2.sec { font-size: 17px; margin: 4px 0 8px; color: var(--sea-deep); }
+
+  /* 목록(주의 사항·알림 설정) */
+  .row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; cursor: pointer; min-height: 56px; }
+  .row .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 14px; }
+  .row.warn .dot { background: var(--warn); } .row.stop .dot { background: var(--stop); }
+  .row b { display: block; } .row span.s { font-size: 13px; color: var(--stone); }
+  label.check { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; min-height: 56px; cursor: pointer; font-weight: 700; }
+  label.check input { width: 22px; height: 22px; accent-color: var(--sea); }
+  .toast { position: absolute; left: 18px; right: 18px; bottom: 80px; background: var(--basalt); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 700; z-index: 5; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="phone" id="phone">
+  <header class="topbar hidden" id="topbar">
+    <button class="back hidden" id="backBtn" type="button" aria-label="뒤로 가기">←</button>
+    <h1 id="topTitle"></h1>
+  </header>
+  <main class="view" id="view" tabindex="-1"></main>
+  <nav class="tabs hidden" id="tabs" aria-label="주요 화면">
+    <button type="button" data-go="#/home"><span class="ic" aria-hidden="true">🧭</span>지금 가기</button>
+    <button type="button" data-go="#/alerts"><span class="ic" aria-hidden="true">⚠️</span>주의 사항</button>
+    <button type="button" data-go="#/settings"><span class="ic" aria-hidden="true">🔔</span>알림</button>
+  </nav>
+  <div class="toast hidden" id="toast" role="status"></div>
+</div>
+
+<!-- oreums.json 사본: 파일로 열 때(file://)처럼 fetch가 막힌 곳에서만 사용합니다 -->
+<script type="application/json" id="oreums-fallback">{
+  "title": "설문대할망이 들려주는 제주 오름 여섯 곳",
+  "narrator": "설문대할망",
+  "intro": "아이고, 우리 손주 왔구나. 이리 앉아 보거라. 이 할망이 누구냐고? 한라산을 베개 삼아 누워 자던 설문대할망이 아니더냐. 내가 치마폭에 흙을 담아 나르다 흘린 것들이 오름이 되었다고들 하지. 제주에 오름이 삼백예순 개가 넘는데, 하나같이 모양도 사연도 다르단다. 그중 여섯 곳만 들려주마.",
+  "outro": "자, 높이랑 걷는 시간은 이 할망 눈대중이니 대강으로만 알아 두거라. 길이 막혔는지, 예약이 필요한지는 가기 전에 꼭 알아보고. 조심히 다녀오너라, 우리 강아지.",
+  "oreums": [
+    {
+      "id": 1,
+      "name": "성산일출봉",
+      "location": "서귀포시 성산읍 성산리",
+      "elevationM": 180,
+      "relativeHeightM": null,
+      "walk": {
+        "summitMinutes": "약 25",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["겨울", "봄"],
+      "seasonNote": "겨울 맑은 날 새벽에 일출을 보고, 봄엔 둘레에 노란 유채꽃이 피니 그때도 좋지.",
+      "story": "바다에서 불쑥 솟은 모양이 커다란 성곽 같지 않더냐. 오천 년 전쯤 얕은 바닷속에서 불이 터져 생겼다는데, 2007년에 유네스코가 세계자연유산으로 정해 주었단다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 2,
+      "name": "새별오름",
+      "location": "제주시 애월읍 봉성리",
+      "elevationM": 519,
+      "relativeHeightM": 119,
+      "walk": {
+        "summitMinutes": "약 30",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["가을", "늦겨울", "초봄"],
+      "seasonNote": "가을 억새가 은빛으로 출렁일 때가 제일이고, 늦겨울 끝자락엔 정월대보름 들불축제도 열린단다.",
+      "story": "저녁 하늘에 외롭게 뜬 샛별 같다고 새별이라 불렀지. 고려 말에 최영 장군이 목호의 난을 잠재운 싸움터라고도 전해 온다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 3,
+      "name": "다랑쉬오름",
+      "location": "제주시 구좌읍 세화리",
+      "elevationM": 382,
+      "relativeHeightM": 227,
+      "walk": {
+        "summitMinutes": "약 20~30",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["가을"],
+      "seasonNote": "억새 일렁이고 하늘 맑은 가을이 좋단다.",
+      "story": "분화구가 보름달처럼 둥글고 고와서 '오름의 여왕'이라 부르지. 이름도 달(月)과 닿아 있어서 월랑봉이라고도 한단다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 4,
+      "name": "용눈이오름",
+      "location": "제주시 구좌읍 종달리",
+      "elevationM": 248,
+      "relativeHeightM": 88,
+      "walk": {
+        "summitMinutes": "약 20",
+        "roundTripMinutes": "약 40~60"
+      },
+      "bestSeasons": ["가을", "여름"],
+      "seasonNote": "가을 억새도 좋고, 여름 푸른 능선도 좋지.",
+      "story": "용이 누워 있는 모습 같다고 용눈이라 했단다. 이 부드러운 능선을 어찌나 좋아했는지 사진작가 김영갑이 두고두고 카메라에 담았지.",
+      "visitorNotice": "정상이 하도 밟혀 상하는 바람에 한동안 문을 닫았다가 2023년 7월에 다시 열었단다. 정해진 길로만 다니고, 풀어놓은 말들한테는 가까이 가지 말거라. 들어가는 값도 주차 값도 없으니 마음 편히 다녀가거라."
+    },
+    {
+      "id": 5,
+      "name": "따라비오름",
+      "location": "서귀포시 표선면 가시리",
+      "elevationM": 342,
+      "relativeHeightM": 107,
+      "walk": {
+        "summitMinutes": "약 20",
+        "roundTripMinutes": "약 60"
+      },
+      "bestSeasons": ["가을"],
+      "seasonNote": "가을 억새가 곱게 물들 때란다.",
+      "story": "분화구 셋에 봉우리 여섯이 굽이굽이 이어진 선이 어찌나 고운지 '오름의 여왕'이라 부르지. 이름은 땅 생김이 옛 농기구 '따비'를 닮아서 붙었다는 말이 있단다.",
+      "visitorNotice": null
+    },
+    {
+      "id": 6,
+      "name": "아부오름",
+      "location": "제주시 구좌읍 송당리",
+      "elevationM": 301,
+      "relativeHeightM": 51,
+      "walk": {
+        "summitMinutes": "약 5",
+        "roundTripMinutes": "약 30 (분화구 둘레길 약 1.4km 포함)"
+      },
+      "bestSeasons": ["가을"],
+      "seasonNote": "가을 억새와 분화구 둘레길이 좋지.",
+      "story": "이름이 '아버지'와 닿아 있다는 말도 있지만 근거는 확실치 않단다. 옛 지도에 적힌 '앞오름'에서 왔다는 말이 더 그럴듯하지.",
+      "visitorNotice": null
+    }
+  ]
+}</script>
+
+<script>
+(function () {
+  'use strict';
+  var ASOF = '오후 2:10 기준';
+
+  // ---- 시연용 상태 (실제 통제·날씨 정보가 아님) ----
+  var DEMO = {
+    1: { s: 'ok',   msg: '지금 올라가기 좋아요.', news: [] },
+    2: { s: 'warn', msg: '바람이 강해요. 정상은 조심하세요.', news: ['강풍 주의보'] },
+    3: { s: 'ok',   msg: '지금 올라가기 좋아요.', news: [] },
+    4: { s: 'stop', msg: '오늘은 탐방로가 닫혀 있어요.', news: ['탐방로 통제'] },
+    5: { s: 'ok',   msg: '지금 올라가기 좋아요.', news: [] },
+    6: { s: 'warn', msg: '안개로 시야가 좁아요. 정상은 조심하세요.', news: ['안개 · 시야 좁음'] }
+  };
+  var STATUS = { ok: { label: '갈 수 있음', icon: '✓' }, warn: { label: '주의', icon: '!' }, stop: { label: '통제', icon: '✕' } };
+  var ORDER = { ok: 0, warn: 1, stop: 2 };
+
+  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {} };
+  var view = document.getElementById('view'), topbar = document.getElementById('topbar'),
+      topTitle = document.getElementById('topTitle'), backBtn = document.getElementById('backBtn'),
+      tabs = document.getElementById('tabs'), toastEl = document.getElementById('toast');
+
+  // ---- 도우미 ----
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function minutes(n) { n = Number(n); return n >= 60 && n % 60 === 0 ? (n / 60) + '시간' : n + '분'; }
+  function fmtWalk(str) {
+    if (!str) return '정보 없음';
+    var note = (str.match(/\(.*\)/) || [''])[0];
+    var main = str.replace(/\(.*\)/, '').trim();
+    var m = main.match(/^(약\s*)?(\d+)(?:~(\d+))?$/);
+    var out;
+    if (!m) out = main;
+    else if (m[3]) {
+      var a = Number(m[2]), b = Number(m[3]);
+      out = '약 ' + (b < 60 ? a + '~' + b + '분' : minutes(a) + '~' + minutes(b));
+    } else out = '약 ' + minutes(m[2]);
+    return out + (note ? ' ' + note : '');
+  }
+  function region(p) { return /^서귀포/.test(p.location) ? '서귀포시' : '제주시'; }
+  function place(id) { return state.places.filter(function (p) { return p.id === id; })[0]; }
+  function status(p) { return (DEMO[p.id] || { s: 'ok' }).s; }
+  function demoOf(p) { return DEMO[p.id] || { s: 'ok', msg: '', news: [] }; }
+  function toast(t) {
+    toastEl.textContent = t; toastEl.classList.remove('hidden');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { toastEl.classList.add('hidden'); }, 2600);
+  }
+  function badge(s) { return '<span class="badge"><i aria-hidden="true">' + STATUS[s].icon + '</i>' + STATUS[s].label + '</span>'; }
+
+  function visiblePlaces() {
+    return state.places.filter(function (p) {
+      if (state.region !== '전체' && region(p) !== state.region) return false;
+      if (state.onlyOpen && status(p) === 'stop') return false;
+      return true;
+    }).sort(function (a, b) { return ORDER[status(a)] - ORDER[status(b)] || a.id - b.id; });
+  }
+
+  function card(p) {
+    var d = demoOf(p), s = d.s;
+    return '<button type="button" class="card ' + s + '" data-go="#/place/' + p.id + '">' +
+      badge(s) + '<h3>' + esc(p.name) + '</h3><p class="where">' + esc(p.location) + '</p>' +
+      '<p class="msg">' + esc(d.msg) + '</p>' +
+      '<ul class="facts"><li>정상까지 ' + esc(fmtWalk(p.walk && p.walk.summitMinutes)) + '</li><li>해발 ' + p.elevationM + 'm</li></ul></button>';
+  }
+
+  // ---- 화면 ----
+  var screens = {
+    start: function () {
+      return { title: '', bar: false, tabs: false, html:
+        '<div class="hero"><svg viewBox="0 0 430 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+        '<circle cx="350" cy="46" r="22" fill="#f9c74f"/><path d="M0 120 L90 78 L150 100 L235 40 L320 98 L372 80 L430 118 L430 170 L0 170Z" fill="#8fc9a0" opacity=".6"/>' +
+        '<path d="M0 132 Q70 92 140 126 Q205 90 270 126 Q340 96 430 128 L430 170 L0 170Z" fill="#6aae7e"/>' +
+        '<path d="M0 148 Q60 138 120 148 T240 148 T360 148 T430 148 L430 170 L0 170Z" fill="#0f6f7a"/></svg></div>' +
+        '<h1 class="big">오늘, 어디로<br>갈까요?</h1>' +
+        '<p class="lead">가까운 오름과 관광지 중 지금 갈 수 있는 곳을 보여 드려요.</p>' +
+        '<div class="stack"><button type="button" class="btn btn-primary" id="locBtn">내 위치로 찾기</button>' +
+        '<button type="button" class="btn btn-text" id="pickBtn">위치 없이 지역 고르기</button></div>' +
+        '<div id="regionBox" class="hidden"><h2 class="sec" style="margin-top:14px">지역을 골라 주세요</h2><div class="regions" role="group" aria-label="지역">' +
+        ['전체', '제주시', '서귀포시'].map(function (r) { return '<button type="button" class="chipbtn" aria-pressed="false" data-region="' + r + '">' + r + '</button>'; }).join('') +
+        '</div></div>' +
+        '<p class="small" style="margin-top:18px">시연 화면이에요. 위치를 실제로 쓰지 않고, 통제·날씨는 예시 내용이에요.</p>',
+        after: function () {
+          document.getElementById('locBtn').onclick = function () { state.region = '전체'; toast('시연 중이라 위치를 쓰지 않고 전체를 보여 드려요.'); setTimeout(function () { go('#/home'); }, 700); };
+          document.getElementById('pickBtn').onclick = function () { document.getElementById('regionBox').classList.remove('hidden'); };
+          Array.prototype.forEach.call(document.querySelectorAll('[data-region]'), function (b) {
+            b.onclick = function () { state.region = b.getAttribute('data-region'); go('#/home'); };
+          });
+        } };
+    },
+
+    home: function () {
+      var list = visiblePlaces();
+      var body = '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + ' · ' + esc(state.region) + '</span></div>' +
+        '<div class="filters" role="group" aria-label="필터">' +
+        '<button type="button" class="chipbtn" style="padding:0 14px" aria-pressed="' + state.onlyOpen + '" id="openOnly">통제 없는 곳만</button>' +
+        '<button type="button" class="chipbtn" style="padding:0 14px" id="regionBtn">지역 바꾸기</button></div>';
+      if (!list.length) {
+        body += '<p class="note">지금 갈 수 있는 곳을 찾지 못했어요. 범위를 넓혀 볼까요?</p><button type="button" class="btn btn-primary" id="widen">범위 넓히기</button>';
+      } else body += list.map(card).join('');
+      return { title: '지금 가기 좋은 곳', bar: true, back: false, tabs: 'home', html: body, after: function () {
+        document.getElementById('openOnly').onclick = function () { state.onlyOpen = !state.onlyOpen; render(); };
+        document.getElementById('regionBtn').onclick = function () { go('#/start'); };
+        var w = document.getElementById('widen'); if (w) w.onclick = function () { state.region = '전체'; state.onlyOpen = false; render(); };
+      } };
+    },
+
+    place: function (id) {
+      var p = place(Number(id));
+      if (!p) return { title: '장소', bar: true, back: true, tabs: 'home', html: '<p class="note">장소를 찾지 못했어요.</p>' };
+      var d = demoOf(p), s = d.s;
+      var html = '<article class="detail ' + s + '">' + badge(s) + '<h2>' + esc(p.name) + '</h2><p class="small" style="margin:0">' + esc(p.location) + '</p>' +
+        '<p class="msg">' + esc(d.msg) + '</p>' +
+        '<dl class="info"><dt>정상까지</dt><dd>' + esc(fmtWalk(p.walk && p.walk.summitMinutes)) + '</dd>' +
+        '<dt>왕복</dt><dd>' + esc(fmtWalk(p.walk && p.walk.roundTripMinutes)) + '</dd>' +
+        '<dt>높이</dt><dd>해발 ' + p.elevationM + 'm' + (p.relativeHeightM ? ' (오름 자체 약 ' + p.relativeHeightM + 'm)' : '') + '</dd>' +
+        '<dt>추천 계절</dt><dd>' + esc((p.bestSeasons || []).join('·') || '정보 없음') + '</dd></dl>' +
+        '<p class="asof">시연용 예시 · ' + ASOF + '</p></article>';
+      html += '<h2 class="sec">소식</h2>' + (d.news.length
+        ? d.news.map(function (n) { return '<p class="note"><b>' + esc(n) + '</b> · ' + ASOF + '</p>'; }).join('')
+        : '<p class="note">현재 확인된 통제 정보는 없어요. (' + ASOF + ')</p>');
+      html += '<p class="note">혼잡도는 아직 확인하지 못했어요.</p>';
+      html += '<div class="stack">';
+      if (s === 'stop') html += '<button type="button" class="btn btn-primary" data-go="#/home" id="alt">가까운 대안 보기</button>';
+      else html += '<a class="btn btn-primary" target="_blank" rel="noopener" href="https://map.naver.com/p/search/' + encodeURIComponent(p.name) + '">길 안내 시작</a>';
+      html += '<button type="button" class="btn btn-secondary" data-go="#/home">다른 곳 보기</button></div>';
+      if (s === 'stop') html += '<p class="small" style="margin-top:10px">오늘은 탐방로가 닫혀 있어요. 가까운 곳을 보여 드릴게요.</p>';
+      return { title: p.name, bar: true, back: true, tabs: 'home', html: html, after: function () {
+        var alt = document.getElementById('alt'); if (alt) alt.onclick = function () { state.onlyOpen = true; go('#/home'); };
+      } };
+    },
+
+    alerts: function () {
+      var items = state.places.filter(function (p) { return status(p) !== 'ok'; })
+        .sort(function (a, b) { return ORDER[status(b)] - ORDER[status(a)] || a.id - b.id; });
+      var html = '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + '</span></div>';
+      if (!items.length) html += '<p class="note">현재 확인된 주의 사항은 없어요. (' + ASOF + ')</p>';
+      else html += items.map(function (p) {
+        var d = demoOf(p);
+        return '<button type="button" class="row ' + d.s + '" data-go="#/place/' + p.id + '"><span class="dot" aria-hidden="true">' + STATUS[d.s].icon + '</span><span><b>' + esc(p.name) + ' · ' + esc(d.news[0] || STATUS[d.s].label) + '</b><span class="s">' + esc(d.msg) + '</span></span></button>';
+      }).join('');
+      html += '<p class="note">오후 3시부터 비가 올 수 있어요. 오름은 오전에 다녀오면 편해요. <span class="small">(예시 문구)</span></p>' +
+        '<div class="stack"><button type="button" class="btn btn-primary" data-go="#/home">관련 장소 보기</button><button type="button" class="btn btn-text" data-go="#/settings">알림 받기</button></div>';
+      return { title: '오늘 조심할 점', bar: true, back: false, tabs: 'alerts', html: html };
+    },
+
+    settings: function () {
+      var html = '<h2 class="big" style="font-size:22px;margin-top:0">내일 가려는 곳, 소식이 생기면 알려 드려요</h2>' +
+        '<p class="lead">통제나 기상 특보가 새로 생기면 알림을 보내요.</p>' +
+        '<fieldset style="border:0;padding:0;margin:0 0 12px"><legend class="sec" style="font-weight:800;font-size:17px;color:var(--sea-deep);padding:0;margin-bottom:8px">알림 받을 장소</legend>' +
+        state.places.map(function (p) {
+          return '<label class="check"><input type="checkbox" data-pick="' + p.id + '"' + (state.picked[p.id] ? ' checked' : '') + '> ' + esc(p.name) + '</label>';
+        }).join('') + '</fieldset>' +
+        '<div class="stack"><button type="button" class="btn btn-primary" id="alertBtn">' + (state.alerts ? '알림 끄기' : '알림 켜기') + '</button>' +
+        '<button type="button" class="btn btn-text" data-go="#/home">나중에</button></div>' +
+        '<p class="note" style="margin-top:12px" id="alertState">' + (state.alerts ? '알림이 켜졌어요.' : '알림이 꺼져 있어요. 소식은 앱에서 직접 확인할 수 있어요.') + '</p>' +
+        '<p class="small">시연 화면이라 실제 알림은 보내지 않아요.</p>';
+      return { title: '알림 설정', bar: true, back: false, tabs: 'settings', html: html, after: function () {
+        Array.prototype.forEach.call(document.querySelectorAll('[data-pick]'), function (c) {
+          c.onchange = function () { state.picked[c.getAttribute('data-pick')] = c.checked; };
+        });
+        document.getElementById('alertBtn').onclick = function () { state.alerts = !state.alerts; render(); toast(state.alerts ? '알림을 켰어요. (시연)' : '알림을 껐어요.'); };
+      } };
+    }
+  };
+
+  // ---- 이동 ----
+  function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
+  function route() {
+    var h = location.hash || '#/start', m = h.match(/^#\/([a-z]+)(?:\/(\d+))?$/);
+    return { name: m && screens[m[1]] ? m[1] : 'start', arg: m && m[2] };
+  }
+  function render() {
+    if (!state.places.length) return;
+    var r = route(), sc = screens[r.name](r.arg);
+    view.innerHTML = sc.html;
+    view.scrollTop = 0;
+    topbar.classList.toggle('hidden', !sc.bar);
+    backBtn.classList.toggle('hidden', !sc.back);
+    topTitle.textContent = sc.title || '';
+    tabs.classList.toggle('hidden', !sc.tabs);
+    Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (b) {
+      var on = (sc.tabs === 'home' && b.getAttribute('data-go') === '#/home') || ('#/' + sc.tabs === b.getAttribute('data-go'));
+      if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    });
+    document.title = (sc.title ? sc.title + ' - ' : '') + '지금제주 (가칭)';
+    if (sc.after) sc.after();
+    view.focus({ preventScroll: true });
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-go]');
+    if (t && !t.id) { e.preventDefault(); go(t.getAttribute('data-go')); }
+  });
+  backBtn.onclick = function () { if (history.length > 1) history.back(); else go('#/home'); };
+  window.addEventListener('hashchange', render);
+
+  // ---- oreums.json 불러오기 (막히면 안에 넣어 둔 사본 사용) ----
+  function useData(data) {
+    state.places = (data.oreums || []).slice();
+    render();
+  }
+  fetch('oreums.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(useData)
+    .catch(function () { useData(JSON.parse(document.getElementById('oreums-fallback').textContent)); });
+})();
+</script>
+</body>
+</html>
