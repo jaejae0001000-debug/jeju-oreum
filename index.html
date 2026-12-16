@@ -34,7 +34,7 @@
   .view:focus { outline: none; }
 
   .tabs { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); background: #fff; border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-  .tabs button { font: inherit; background: none; border: 0; min-height: 58px; font-weight: 700; font-size: 13px; color: var(--stone); cursor: pointer; display: grid; place-items: center; gap: 0; padding: 6px 0; }
+  .tabs button { font: inherit; background: none; border: 0; min-height: 58px; font-weight: 700; font-size: 14px; color: var(--stone); cursor: pointer; display: grid; place-items: center; gap: 0; padding: 6px 0; }
   .tabs button span.ic { font-size: 20px; line-height: 1; }
   .tabs button[aria-current="page"] { color: var(--sea-deep); box-shadow: inset 0 3px 0 var(--tangerine); }
 
@@ -47,36 +47,48 @@
   .stack { display: grid; gap: 10px; }
 
   /* 시작 */
-  .hero { margin: -16px -18px 16px; background: linear-gradient(#bfe6e8, var(--sand)); }
+  .startwrap { display: flex; flex-direction: column; min-height: 100%; }
+  .startbottom { margin-top: auto; padding-top: 8px; }
+  .hero { position: relative; margin: -16px -18px 16px; background: linear-gradient(#bfe6e8, var(--sand)); }
+  .brand { position: absolute; left: 18px; top: 18px; display: grid; gap: 0; line-height: 1.2; }
+  .brand b { font-size: 24px; font-weight: 900; color: var(--sea-deep); letter-spacing: -0.5px; }
+  .brand b::after { content: ""; display: inline-block; width: 9px; height: 9px; margin-left: 4px; border-radius: 50%; background: var(--tangerine); }
+  .brand span { font-size: 14px; font-weight: 700; color: var(--sea-deep); }
+  .skel { background: linear-gradient(90deg, #efe7d6, #f7f1e4, #efe7d6); background-size: 200% 100%; border-radius: 16px; height: 118px; margin: 0 0 12px; animation: sh 1.2s linear infinite; }
+  @keyframes sh { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+  .state { padding: 20px 4px; }
+  .banner { background: var(--warn-bg); color: #4d3200; border: 1px solid #e6c870; border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; font-weight: 700; }
   .hero svg { display: block; width: 100%; height: auto; }
   .big { font-size: 28px; line-height: 1.3; font-weight: 900; color: var(--sea-deep); margin: 4px 0 10px; }
   .lead { color: var(--stone); font-size: 15.5px; margin: 0 0 18px; }
   .regions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 6px 0 4px; }
   .chipbtn { font: inherit; font-weight: 700; font-size: 14px; min-height: 44px; border-radius: 99px; border: 2px solid var(--line); background: #fff; color: var(--basalt); cursor: pointer; }
   .chipbtn[aria-pressed="true"] { border-color: var(--sea); background: var(--sea-light); color: var(--sea-deep); }
-  .small { font-size: 12.5px; color: var(--stone); }
+  .small { font-size: 13.5px; color: var(--stone); }
 
   /* 상태·카드 */
   .meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
-  .demo { display: inline-block; background: var(--sea-light); color: var(--sea-deep); font-weight: 800; font-size: 12px; border-radius: 99px; padding: 3px 10px; }
+  .demo { display: inline-block; background: var(--sea-light); color: var(--sea-deep); font-weight: 800; font-size: 13px; border-radius: 99px; padding: 3px 10px; }
   .filters { display: flex; gap: 8px; margin: 0 0 12px; flex-wrap: wrap; }
   .card { display: block; width: 100%; text-align: left; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-left-width: 8px; border-radius: 16px; padding: 12px 14px 14px; margin: 0 0 12px; cursor: pointer; }
   .card.ok, .detail.ok { border-left-color: var(--ok); } .card.warn, .detail.warn { border-left-color: var(--warn); } .card.stop, .detail.stop { border-left-color: var(--stop); }
-  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 99px; font-weight: 800; font-size: 13.5px; margin-bottom: 6px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 99px; font-weight: 800; font-size: 14px; margin-bottom: 6px; }
   .badge i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-style: normal; font-size: 12px; }
   .ok .badge { background: var(--ok-bg); color: var(--ok); } .ok .badge i { background: var(--ok); }
   .warn .badge { background: var(--warn-bg); color: var(--warn); } .warn .badge i { background: var(--warn); }
   .stop .badge { background: var(--stop-bg); color: var(--stop); } .stop .badge i { background: var(--stop); }
-  .card h3 { margin: 0; font-size: 19px; } .card .where { margin: 0 0 6px; font-size: 13px; color: var(--stone); }
+  .card h3 { margin: 0; font-size: 19px; } .card .where { margin: 0 0 6px; font-size: 14px; color: var(--stone); }
   .card .msg { margin: 0 0 6px; font-weight: 700; font-size: 15px; }
-  .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--stone); margin: 0; padding: 0; list-style: none; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; color: var(--basalt); margin: 0; padding: 0; list-style: none; }
+  .facts li:first-child { font-weight: 800; }
 
   .detail { background: #fff; border: 1px solid var(--line); border-left-width: 8px; border-radius: 16px; padding: 14px 16px 16px; margin-bottom: 14px; }
   .detail h2 { margin: 0 0 4px; font-size: 24px; }
   .detail .msg { font-size: 17px; font-weight: 800; margin: 4px 0 8px; }
-  dl.info { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 14.5px; }
+  dl.info { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 16px; }
   dl.info dt { color: var(--stone); font-weight: 700; } dl.info dd { margin: 0; }
-  .asof { font-size: 12.5px; color: var(--stone); border-top: 1px dashed var(--line); margin: 12px 0 0; padding-top: 8px; }
+  .asof { font-size: 14px; color: var(--stone); border-top: 1px dashed var(--line); margin: 12px 0 0; padding-top: 8px; }
   .note { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: 0 0 12px; font-size: 14.5px; }
   h2.sec { font-size: 17px; margin: 4px 0 8px; color: var(--sea-deep); }
 
@@ -84,7 +96,7 @@
   .row { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; font: inherit; color: inherit; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; cursor: pointer; min-height: 56px; }
   .row .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 14px; }
   .row.warn .dot { background: var(--warn); } .row.stop .dot { background: var(--stop); }
-  .row b { display: block; } .row span.s { font-size: 13px; color: var(--stone); }
+  .row b { display: block; } .row span.s { font-size: 14px; color: var(--stone); }
   label.check { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; min-height: 56px; cursor: pointer; font-weight: 700; }
   label.check input { width: 22px; height: 22px; accent-color: var(--sea); }
   .toast { position: absolute; left: 18px; right: 18px; bottom: 80px; background: var(--basalt); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 700; z-index: 5; }
@@ -224,7 +236,8 @@
   var STATUS = { ok: { label: '갈 수 있음', icon: '✓' }, warn: { label: '주의', icon: '!' }, stop: { label: '통제', icon: '✕' } };
   var ORDER = { ok: 0, warn: 1, stop: 2 };
 
-  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {} };
+  // load: loading(불러오는 중) | ok | error(불러오기 실패). stale: 저장해 둔 사본을 쓰는 중. demo: 시연용 상태 화면
+  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null };
   var view = document.getElementById('view'), topbar = document.getElementById('topbar'),
       topTitle = document.getElementById('topTitle'), backBtn = document.getElementById('backBtn'),
       tabs = document.getElementById('tabs'), toastEl = document.getElementById('toast');
@@ -256,6 +269,7 @@
   function badge(s) { return '<span class="badge"><i aria-hidden="true">' + STATUS[s].icon + '</i>' + STATUS[s].label + '</span>'; }
 
   function visiblePlaces() {
+    if (state.demo === 'empty') return [];
     return state.places.filter(function (p) {
       if (state.region !== '전체' && region(p) !== state.region) return false;
       if (state.onlyOpen && status(p) === 'stop') return false;
@@ -271,23 +285,43 @@
       '<ul class="facts"><li>정상까지 ' + esc(fmtWalk(p.walk && p.walk.summitMinutes)) + '</li><li>해발 ' + p.elevationM + 'm</li></ul></button>';
   }
 
+  // 정보를 불러오는 중이거나 실패했을 때 보여 주는 화면
+  var STATE_TITLE = { home: '지금 가기 좋은 곳', alerts: '오늘 조심할 점', settings: '알림 설정', place: '장소' };
+  function statusScreen(name, ld) {
+    var demoEnd = state.demo ? '<button type="button" class="btn btn-text" id="endDemo">시연 상태 끝내기</button>' : '';
+    var html;
+    if (ld === 'loading') {
+      html = '<p class="note" role="status"><b>최신 정보를 확인하고 있어요.</b></p>' +
+        '<div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div><div class="skel" aria-hidden="true"></div>' + demoEnd;
+    } else {
+      html = '<div class="state" role="alert"><h2 class="big" style="font-size:22px;margin-top:0">정보를 불러오지 못했어요.</h2>' +
+        '<p class="lead">마지막으로 확인한 정보가 없어요. 인터넷 연결을 확인하고 다시 해 보세요.</p>' +
+        '<div class="stack"><button type="button" class="btn btn-primary" id="retry">다시 불러오기</button>' +
+        '<button type="button" class="btn btn-text" data-go="#/start">처음으로</button>' + demoEnd + '</div></div>';
+    }
+    return { title: STATE_TITLE[name], bar: true, back: name === 'place', tabs: name === 'place' ? 'home' : name, html: html, after: function () {
+      var e = document.getElementById('endDemo'); if (e) e.onclick = function () { state.demo = null; go('#/demo'); };
+    } };
+  }
+
   // ---- 화면 ----
   var screens = {
     start: function () {
       return { title: '', bar: false, tabs: false, html:
-        '<div class="hero"><svg viewBox="0 0 430 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+        '<div class="startwrap"><div class="hero"><div class="brand"><b>지금제주</b><span>제주 여행 도우미</span></div><svg viewBox="0 0 430 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
         '<circle cx="350" cy="46" r="22" fill="#f9c74f"/><path d="M0 120 L90 78 L150 100 L235 40 L320 98 L372 80 L430 118 L430 170 L0 170Z" fill="#8fc9a0" opacity=".6"/>' +
         '<path d="M0 132 Q70 92 140 126 Q205 90 270 126 Q340 96 430 128 L430 170 L0 170Z" fill="#6aae7e"/>' +
         '<path d="M0 148 Q60 138 120 148 T240 148 T360 148 T430 148 L430 170 L0 170Z" fill="#0f6f7a"/></svg></div>' +
         '<h1 class="big">오늘, 어디로<br>갈까요?</h1>' +
         '<p class="lead">가까운 오름과 관광지 중 지금 갈 수 있는 곳을 보여 드려요.</p>' +
-        '<div class="stack"><button type="button" class="btn btn-primary" id="locBtn">내 위치로 찾기</button>' +
+        '<div class="startbottom"><div class="stack"><button type="button" class="btn btn-primary" id="locBtn">내 위치로 찾기</button>' +
         '<button type="button" class="btn btn-text" id="pickBtn">위치 없이 지역 고르기</button>' +
         '<button type="button" class="btn btn-secondary" data-go="#/login">로그인 · 회원가입</button></div>' +
         '<div id="regionBox" class="hidden"><h2 class="sec" style="margin-top:14px">지역을 골라 주세요</h2><div class="regions" role="group" aria-label="지역">' +
         ['전체', '제주시', '서귀포시'].map(function (r) { return '<button type="button" class="chipbtn" aria-pressed="false" data-region="' + r + '">' + r + '</button>'; }).join('') +
         '</div></div>' +
-        '<p class="small" style="margin-top:18px">시연 화면이에요. 위치를 실제로 쓰지 않고, 통제·날씨는 예시 내용이에요.</p>',
+        '<p class="small" style="margin-top:18px">시연 화면이에요. 앱 이름은 가칭이고, 위치를 실제로 쓰지 않으며, 통제·날씨는 예시 내용이에요.</p>' +
+        '<button type="button" class="btn btn-text" data-go="#/demo" style="font-size:14px">시연용: 불러오는 중·실패·결과 없음 화면 보기</button></div></div>',
         after: function () {
           document.getElementById('locBtn').onclick = function () { state.region = '전체'; toast('시연 중이라 위치를 쓰지 않고 전체를 보여 드려요.'); setTimeout(function () { go('#/home'); }, 700); };
           document.getElementById('pickBtn').onclick = function () { document.getElementById('regionBox').classList.remove('hidden'); };
@@ -325,19 +359,36 @@
         } };
     },
 
+    // 시연용: 평소에는 보기 어려운 상태 화면을 눌러서 볼 수 있어요.
+    demo: function () {
+      state.demo = null;
+      return { title: '시연용 상태 화면', bar: true, back: true, tabs: false, html:
+        '<p class="lead">실제로는 드물게 나오는 화면이에요. 눌러서 어떻게 보이는지 확인해 보세요.</p>' +
+        '<div class="stack"><button type="button" class="btn btn-secondary" data-demo-state="loading">불러오는 중 화면</button>' +
+        '<button type="button" class="btn btn-secondary" data-demo-state="error">불러오기 실패 화면</button>' +
+        '<button type="button" class="btn btn-secondary" data-demo-state="empty">결과 없음 화면</button></div>' +
+        '<p class="small" style="margin-top:14px">시연이 끝나면 각 화면의 "시연 상태 끝내기"나 "범위 넓히기"를 눌러 원래대로 돌아와요.</p>',
+        after: function () {
+          Array.prototype.forEach.call(document.querySelectorAll('[data-demo-state]'), function (b) {
+            b.onclick = function () { state.demo = b.getAttribute('data-demo-state'); go('#/home'); };
+          });
+        } };
+    },
+
     home: function () {
       var list = visiblePlaces();
-      var body = '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + ' · ' + esc(state.region) + '</span></div>' +
+      var body = (state.stale ? '<div class="banner" role="status">최신 정보를 불러오지 못했어요. 저장해 둔 정보를 보여 드려요. <button type="button" class="btn btn-text" id="retry" style="display:inline-grid;width:auto">다시 불러오기</button></div>' : '') +
+        '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + ' · ' + esc(state.region) + '</span></div>' +
         '<div class="filters" role="group" aria-label="필터">' +
         '<button type="button" class="chipbtn" style="padding:0 14px" aria-pressed="' + state.onlyOpen + '" id="openOnly">통제 없는 곳만</button>' +
         '<button type="button" class="chipbtn" style="padding:0 14px" id="regionBtn">지역 바꾸기</button></div>';
       if (!list.length) {
-        body += '<p class="note">지금 갈 수 있는 곳을 찾지 못했어요. 범위를 넓혀 볼까요?</p><button type="button" class="btn btn-primary" id="widen">범위 넓히기</button>';
+        body += '<p class="note" role="status"><b>지금 갈 수 있는 곳을 찾지 못했어요.</b> 범위를 넓혀 볼까요?</p><button type="button" class="btn btn-primary" id="widen">범위 넓히기</button>';
       } else body += list.map(card).join('');
       return { title: '지금 가기 좋은 곳', bar: true, back: false, tabs: 'home', html: body, after: function () {
         document.getElementById('openOnly').onclick = function () { state.onlyOpen = !state.onlyOpen; render(); };
         document.getElementById('regionBtn').onclick = function () { go('#/start'); };
-        var w = document.getElementById('widen'); if (w) w.onclick = function () { state.region = '전체'; state.onlyOpen = false; render(); };
+        var w = document.getElementById('widen'); if (w) w.onclick = function () { state.region = '전체'; state.onlyOpen = false; state.demo = null; render(); };
       } };
     },
 
@@ -369,7 +420,8 @@
     alerts: function () {
       var items = state.places.filter(function (p) { return status(p) !== 'ok'; })
         .sort(function (a, b) { return ORDER[status(b)] - ORDER[status(a)] || a.id - b.id; });
-      var html = '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + '</span></div>';
+      var html = (state.stale ? '<div class="banner" role="status">최신 정보를 불러오지 못했어요. 저장해 둔 정보를 보여 드려요. <button type="button" class="btn btn-text" id="retry" style="display:inline-grid;width:auto">다시 불러오기</button></div>' : '') +
+        '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + '</span></div>';
       if (!items.length) html += '<p class="note">현재 확인된 주의 사항은 없어요. (' + ASOF + ')</p>';
       else html += items.map(function (p) {
         var d = demoOf(p);
@@ -407,8 +459,9 @@
     return { name: m && screens[m[1]] ? m[1] : 'start', arg: m && m[2] };
   }
   function render() {
-    if (!state.places.length) return;
-    var r = route(), sc = screens[r.name](r.arg);
+    var r = route(), needsData = { home: 1, place: 1, alerts: 1, settings: 1 };
+    var ld = state.demo === 'loading' ? 'loading' : state.demo === 'error' ? 'error' : state.load;
+    var sc = needsData[r.name] && ld !== 'ok' ? statusScreen(r.name, ld) : screens[r.name](r.arg);
     view.innerHTML = sc.html;
     view.scrollTop = 0;
     topbar.classList.toggle('hidden', !sc.bar);
@@ -421,6 +474,8 @@
     });
     document.title = (sc.title ? sc.title + ' - ' : '') + '지금제주 (가칭)';
     if (sc.after) sc.after();
+    var rb = document.getElementById('retry');
+    if (rb) rb.onclick = function () { state.demo = null; loadData(); };
     view.focus({ preventScroll: true });
   }
   document.addEventListener('click', function (e) {
@@ -432,12 +487,20 @@
   window.addEventListener('hashchange', render);
 
   // ---- oreums.json 불러오기 (막히면 안에 넣어 둔 사본 사용) ----
-  function useData(data) {
-    state.places = (data.oreums || []).slice();
-    render();
+  // 파일로 직접 열면(file://, data:) 브라우저가 fetch를 막으므로 사본을 바로 쓰고, 웹(http·https)에서 열면 oreums.json을 불러와요.
+  // 서버에서 불러오지 못하면 사본으로 보여 주되 "저장해 둔 정보"라고 알리고, 사본마저 없으면 실패 화면을 보여 줘요.
+  function loadData() {
+    state.load = 'loading'; state.stale = false; render();
+    function done(data, stale) { state.places = (data.oreums || []).slice(); state.stale = !!stale; state.load = 'ok'; render(); }
+    function fromCopy(stale) {
+      var data; try { data = JSON.parse(document.getElementById('oreums-fallback').textContent); } catch (e) { data = null; }
+      if (data && data.oreums && data.oreums.length) done(data, stale); else { state.load = 'error'; render(); }
+    }
+    if (!/^https?:$/.test(location.protocol)) { fromCopy(false); return; }
+    fetch('oreums.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+      .then(function (d) { done(d, false); }).catch(function () { fromCopy(true); });
   }
-  fetch('oreums.json').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(useData)
-    .catch(function () { useData(JSON.parse(document.getElementById('oreums-fallback').textContent)); });
+  loadData();
 })();
 </script>
 </body>
