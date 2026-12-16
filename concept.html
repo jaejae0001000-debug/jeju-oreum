@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지금제주 콘셉트 보드</title>
+<style>
+  :root {
+    --sea: #0f6f7a;
+    --sea-deep: #0a4f58;
+    --sea-light: #d9f0f0;
+    --tangerine: #f28c28;
+    --basalt: #2b2f33;
+    --stone: #5c6368;
+    --sand: #fbf6ec;
+    --line: #e4ddcc;
+    --ok: #1f7a4d;   --ok-bg: #e3f4ea;
+    --warn: #8a5a00; --warn-bg: #fff1cc;
+    --stop: #b3261e; --stop-bg: #fde7e5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", system-ui, sans-serif; color: var(--basalt); background: var(--sand); line-height: 1.5; }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 40px; }
+
+  header { background: var(--sea); color: #fff; }
+  .hero { max-width: 1120px; margin: 0 auto; padding: 22px 20px 16px; display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: end; justify-content: space-between; }
+  .hero h1 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
+  .hero p { margin: 4px 0 0; font-size: 15px; opacity: .92; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.4); padding: 4px 12px; border-radius: 99px; font-weight: 700; font-size: 14px; }
+  .wave { display: block; width: 100%; height: 26px; }
+
+  .grid { display: grid; gap: 18px; margin-top: 20px; grid-template-columns: repeat(12, 1fr); }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 20px; }
+  .panel h2 { margin: 0 0 12px; font-size: 16px; color: var(--sea-deep); display: flex; align-items: center; gap: 8px; }
+  .panel h2 span { font-size: 12px; font-weight: 700; color: var(--stone); background: var(--sand); border-radius: 99px; padding: 2px 9px; }
+  .c-colors { grid-column: span 5; } .c-buttons { grid-column: span 3; } .c-msgs { grid-column: span 4; }
+  .c-cards { grid-column: span 12; }
+
+  /* 색 */
+  .swatches { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .sw { border-radius: 12px; overflow: hidden; border: 1px solid var(--line); }
+  .sw .chipcolor { height: 74px; display: flex; align-items: flex-end; padding: 8px 10px; font-weight: 800; font-size: 15px; }
+  .sw .meta { padding: 8px 10px 10px; font-size: 12.5px; color: var(--stone); background: #fff; }
+  .sw b { display: block; color: var(--basalt); font-size: 13px; }
+  .sw code { font-size: 12px; color: var(--basalt); }
+  .note { margin: 12px 0 0; font-size: 12.5px; color: var(--stone); }
+
+  /* 버튼 */
+  .btns { display: grid; gap: 10px; }
+  .btn { font: inherit; font-size: 16px; font-weight: 800; min-height: 52px; padding: 0 16px; border-radius: 14px; border: 2px solid transparent; cursor: pointer; width: 100%; }
+  .btn:focus-visible { outline: 3px solid var(--basalt); outline-offset: 2px; }
+  .btn-primary { background: var(--tangerine); color: var(--basalt); }
+  .btn-primary:hover { background: #ffa04a; }
+  .btn-secondary { background: #fff; color: var(--sea-deep); border-color: var(--sea); }
+  .btn-secondary:hover { background: var(--sea-light); }
+  .btn-text { background: transparent; color: var(--sea-deep); text-decoration: underline; text-underline-offset: 3px; min-height: 44px; }
+  .btn-off { background: #e7e2d6; color: #6a665c; cursor: not-allowed; }
+  .lbl { font-size: 12px; color: var(--stone); margin: 0 0 3px; font-weight: 700; }
+
+  /* 카드 */
+  .cards { display: grid; gap: 14px; grid-template-columns: repeat(3, 1fr); }
+  .place { border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px 16px; background: #fff; border-left-width: 8px; }
+  .place.ok { border-left-color: var(--ok); } .place.warn { border-left-color: var(--warn); } .place.stop { border-left-color: var(--stop); }
+  .place h3 { margin: 0; font-size: 19px; }
+  .place .where { color: var(--stone); font-size: 13px; margin: 0 0 8px; }
+  .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 99px; font-weight: 800; font-size: 13.5px; margin-bottom: 8px; }
+  .badge i { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; color: #fff; font-style: normal; font-size: 12px; line-height: 1; }
+  .ok .badge { background: var(--ok-bg); color: var(--ok); } .ok .badge i { background: var(--ok); }
+  .warn .badge { background: var(--warn-bg); color: var(--warn); } .warn .badge i { background: var(--warn); }
+  .stop .badge { background: var(--stop-bg); color: var(--stop); } .stop .badge i { background: var(--stop); }
+  .place .msg { margin: 0 0 8px; font-size: 15px; font-weight: 700; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; color: var(--stone); margin: 0 0 8px; padding: 0; list-style: none; }
+  .asof { font-size: 12px; color: var(--stone); border-top: 1px dashed var(--line); padding-top: 8px; margin: 8px 0 0; }
+  .demo { margin: 12px 0 0; font-size: 12.5px; color: var(--stone); }
+
+  /* 문구 */
+  .pair { margin-bottom: 10px; }
+  .pair .tag { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 6px; padding: 1px 8px; margin-bottom: 4px; }
+  .tag.good { background: var(--ok-bg); color: var(--ok); } .tag.bad { background: var(--stop-bg); color: var(--stop); }
+  .bubble { border-radius: 12px; padding: 9px 12px; font-size: 14.5px; }
+  .bubble.good { background: var(--sea-light); border: 1px solid #b8dfdf; }
+  .bubble.bad { background: #f3f1ec; border: 1px dashed #bdb7a8; color: #6a665c; text-decoration: line-through; text-decoration-color: rgba(179,38,30,.55); }
+  .why { font-size: 12px; color: var(--stone); margin: 3px 2px 0; }
+
+  @media (max-width: 960px) {
+    .c-colors, .c-buttons, .c-msgs { grid-column: span 12; }
+    .cards { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="hero">
+    <div>
+      <h1>지금제주 <small style="font-size:14px;font-weight:600;opacity:.85">(가칭) 콘셉트 보드</small></h1>
+      <p>지금 이 순간 갈 수 있는 제주의 오름과 관광지를, 통제·날씨·혼잡 정보와 함께 한눈에.</p>
+    </div>
+    <div class="chips" aria-label="분위기 키워드"><span class="chip">간결한</span><span class="chip">믿을 수 있는</span><span class="chip">청량한</span></div>
+  </div>
+  <svg class="wave" viewBox="0 0 1200 26" preserveAspectRatio="none" aria-hidden="true"><path d="M0 14 Q150 0 300 14 T600 14 T900 14 T1200 14 L1200 26 L0 26 Z" fill="#fbf6ec"/></svg>
+</header>
+
+<div class="wrap">
+  <div class="grid">
+
+    <section class="panel c-colors" aria-labelledby="h-colors">
+      <h2 id="h-colors">어울리는 색 <span>4색</span></h2>
+      <div class="swatches">
+        <div class="sw"><div class="chipcolor" style="background:var(--sea);color:#fff">바다 청록</div><div class="meta"><b>주색</b><code>#0f6f7a</code><br>헤더·제목·보조 버튼</div></div>
+        <div class="sw"><div class="chipcolor" style="background:var(--tangerine);color:var(--basalt)">감귤 주황</div><div class="meta"><b>행동 강조</b><code>#f28c28</code><br>가장 중요한 버튼 하나</div></div>
+        <div class="sw"><div class="chipcolor" style="background:var(--basalt);color:#fff">현무암</div><div class="meta"><b>글자</b><code>#2b2f33</code><br>본문·주황 위의 글자</div></div>
+        <div class="sw"><div class="chipcolor" style="background:var(--sand);color:var(--basalt)">모래빛</div><div class="meta"><b>배경</b><code>#fbf6ec</code><br>화면 바탕·카드 바깥</div></div>
+      </div>
+      <p class="note">상태 표시(갈 수 있음·주의·통제)에는 초록·황갈·빨강을 따로 쓰고, 색만이 아니라 <b>아이콘과 글자</b>를 함께 보여 줍니다. 주황 버튼 위에는 흰색이 아니라 현무암색 글자를 써야 또렷하게 읽힙니다.</p>
+    </section>
+
+    <section class="panel c-buttons" aria-labelledby="h-btn">
+      <h2 id="h-btn">버튼 예시</h2>
+      <div class="btns">
+        <div><p class="lbl">주요 (화면에 하나만)</p><button class="btn btn-primary" type="button">지금 갈 수 있는 곳 보기</button></div>
+        <div><p class="lbl">보조</p><button class="btn btn-secondary" type="button">내 위치로 다시 찾기</button></div>
+        <div><p class="lbl">텍스트</p><button class="btn btn-text" type="button">통제 소식 자세히 보기</button></div>
+        <div><p class="lbl">사용할 수 없음</p><button class="btn btn-off" type="button" disabled>위치를 허용하면 볼 수 있어요</button></div>
+      </div>
+    </section>
+
+    <section class="panel c-msgs" aria-labelledby="h-msg">
+      <h2 id="h-msg">안내 문구 예시</h2>
+      <div class="pair"><span class="tag good">이렇게</span>
+        <div class="bubble good">지금은 새별오름을 가기 어려워요. 강풍 주의보가 내려졌어요.</div>
+        <p class="why">결론 먼저, 이유는 한 문장</p></div>
+      <div class="pair"><span class="tag bad">피하기</span>
+        <div class="bubble bad">여기는 무조건 가야 할 인생 오름!! 완전 안전해요</div>
+        <p class="why">과장·광고처럼 보이고, 안전을 보장하는 말</p></div>
+      <div class="pair"><span class="tag good">이렇게</span>
+        <div class="bubble good">현재 확인된 통제 정보는 없어요. (오후 2:10 기준)</div>
+        <p class="why">확인한 사실과 기준 시각을 함께</p></div>
+      <div class="pair"><span class="tag good">이렇게</span>
+        <div class="bubble good">혼잡도는 아직 확인하지 못했어요.</div>
+        <p class="why">모르는 것은 모른다고 말하기</p></div>
+    </section>
+
+    <section class="panel c-cards" aria-labelledby="h-cards">
+      <h2 id="h-cards">카드 예시 <span>갈 수 있음 · 주의 · 통제</span></h2>
+      <div class="cards">
+        <article class="place ok">
+          <span class="badge"><i aria-hidden="true">✓</i>갈 수 있음</span>
+          <h3>다랑쉬오름</h3>
+          <p class="where">제주시 구좌읍 세화리</p>
+          <p class="msg">지금 올라가기 좋아요.</p>
+          <ul class="facts"><li>맑음</li><li>바람 약함</li><li>정상까지 약 25분</li></ul>
+          <p class="asof">오후 2:10 기준 · 출처 표시 위치</p>
+        </article>
+        <article class="place warn">
+          <span class="badge"><i aria-hidden="true">!</i>주의</span>
+          <h3>새별오름</h3>
+          <p class="where">제주시 애월읍 봉성리</p>
+          <p class="msg">바람이 강해요. 정상은 조심하세요.</p>
+          <ul class="facts"><li>강풍 주의보</li><li>시야 보통</li><li>정상까지 약 30분</li></ul>
+          <p class="asof">오후 2:10 기준 · 출처 표시 위치</p>
+        </article>
+        <article class="place stop">
+          <span class="badge"><i aria-hidden="true">✕</i>통제</span>
+          <h3>용눈이오름</h3>
+          <p class="where">제주시 구좌읍 종달리</p>
+          <p class="msg">오늘은 탐방로가 닫혀 있어요.</p>
+          <ul class="facts"><li>탐방로 통제</li><li>대신 다랑쉬오름 (차로 10분)</li></ul>
+          <p class="asof">오후 2:10 기준 · 출처 표시 위치</p>
+        </article>
+      </div>
+      <p class="demo">※ 화면 예시를 보여 주기 위한 가짜 내용입니다. 실제 날씨·통제 정보가 아닙니다.</p>
+    </section>
+
+  </div>
+</div>
+</body>
+</html>
