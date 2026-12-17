@@ -100,6 +100,24 @@
   label.check { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin: 0 0 10px; min-height: 56px; cursor: pointer; font-weight: 700; }
   label.check input { width: 22px; height: 22px; accent-color: var(--sea); }
   .toast { position: absolute; left: 18px; right: 18px; bottom: 80px; background: var(--basalt); color: #fff; padding: 12px 14px; border-radius: 12px; font-size: 14px; font-weight: 700; z-index: 5; }
+  /* 취향 입력 */
+  .prog { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; }
+  .prog .bar { flex: 1; height: 10px; background: var(--line); border-radius: 99px; overflow: hidden; }
+  .prog .bar i { display: block; height: 100%; background: var(--sea); border-radius: 99px; transition: width .25s ease; }
+  .prog .pn { font-weight: 900; font-size: 17px; color: var(--sea-deep); min-width: 44px; text-align: right; }
+  @media (prefers-reduced-motion: reduce) { .prog .bar i { transition: none; } }
+  .opts { display: grid; gap: 10px; margin: 0 0 18px; }
+  .opt { font: inherit; text-align: left; width: 100%; min-height: 68px; padding: 10px 16px; border-radius: 16px; border: 2px solid var(--line); background: #fff; color: var(--basalt); cursor: pointer; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; }
+  .opt b { font-size: 18px; } .opt span.s { grid-column: 1; font-size: 14px; color: var(--stone); }
+  .opt .ck { grid-row: 1 / span 2; grid-column: 2; width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; font-weight: 900; color: transparent; }
+  .opt[aria-pressed="true"] { border-color: var(--sea); background: var(--sea-light); }
+  .opt[aria-pressed="true"] .ck { background: var(--sea); border-color: var(--sea); color: #fff; }
+  .opt:focus-visible { outline: 3px solid var(--basalt); outline-offset: 2px; }
+  .navrow { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+  .btn:disabled { background: #e9e4d8; color: #5c6368; border-color: transparent; cursor: not-allowed; }
+  .why { margin: 0 0 6px; font-size: 14.5px; font-weight: 800; color: var(--sea-deep); }
+  .why .rank { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--tangerine); color: var(--basalt); margin-right: 6px; font-weight: 900; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hidden { display: none !important; }
 </style>
 </head>
@@ -670,7 +688,28 @@
   var ORDER = { ok: 0, warn: 1, stop: 2 };
 
   // load: loading(불러오는 중) | ok | error(불러오기 실패). stale: 저장해 둔 사본을 쓰는 중. demo: 시연용 상태 화면
-  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null };
+  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null, prefs: {} };
+
+  // ---- 취향 입력 질문 (한 화면에 하나씩) ----
+  var PREFS = [
+    { key: 'who', q: '누구와 가나요?', lead: '함께 가는 사람에 맞춰 골라 드려요.', opts: [
+      { v: '혼자', l: '혼자', s: '내 속도로 천천히' }, { v: '커플', l: '커플', s: '둘만의 시간' },
+      { v: '가족', l: '가족', s: '아이, 부모님과 함께' }, { v: '친구', l: '친구', s: '여럿이서 함께' }] },
+    { key: 'walk', q: '얼마나 걸을 수 있나요?', lead: '정상까지 걷는 시간이에요.', opts: [
+      { v: 0, l: '가볍게', s: '20분 이하' }, { v: 1, l: '적당히', s: '30~40분 정도' }, { v: 2, l: '넉넉히', s: '1시간 이상도 좋아요' }] },
+    { key: 'time', q: '시간은 얼마나 있나요?', lead: '오르내리는 시간을 합쳐 생각해 주세요.', opts: [
+      { v: 0, l: '1시간 안팎', s: '잠깐 들를 수 있어요' }, { v: 1, l: '2~3시간', s: '여유 있게 다녀올 수 있어요' }, { v: 2, l: '반나절 이상', s: '오래 머물러도 좋아요' }] },
+    { key: 'view', q: '어떤 풍경을 보고 싶나요?', lead: '가장 보고 싶은 풍경 하나를 골라 주세요.', opts: [
+      { v: 'sea', l: '바다가 보이는 곳', s: '탁 트인 바다 전망' }, { v: 'susuki', l: '억새가 출렁이는 곳', s: '가을 들판' },
+      { v: 'sun', l: '해 뜨고 지는 곳', s: '일출과 노을' }, { v: 'forest', l: '숲길과 분화구', s: '걷는 재미가 있는 곳' }] }
+  ];
+  var VIEW_RE = { sea: /바다|우도|마라도|비양도|섬/, susuki: /억새/, sun: /일출|노을|일몰/, forest: /숲|분화구|습지|호수/ };
+  var VIEW_NAME = { sea: '바다 풍경', susuki: '억새 풍경', sun: '일출·노을', forest: '숲길·분화구' };
+  var WALK_NAME = ['가볍게(20분 이하)', '적당히(30~40분)', '넉넉히(1시간 이상)'];
+  var TIME_NAME = ['1시간 안팎', '2~3시간', '반나절 이상'];
+  var DIFF_RANK = { '쉬움': 0, '보통': 1, '어려움': 2 };
+  var WALK_MAX_CLIMB = [20, 40, 9999];   // 가볍게 → 편도 20분 이하, 적당히 → 40분 이하
+  var TIME_MAX_CLIMB = [25, 60, 9999];   // 오르내리는 시간을 합쳐 1시간 안팎 → 편도 25분 이하, 2~3시간 → 편도 60분 이하
   var view = document.getElementById('view'), topbar = document.getElementById('topbar'),
       topTitle = document.getElementById('topTitle'), backBtn = document.getElementById('backBtn'),
       tabs = document.getElementById('tabs'), toastEl = document.getElementById('toast');
@@ -726,7 +765,7 @@
   }
 
   // 정보를 불러오는 중이거나 실패했을 때 보여 주는 화면
-  var STATE_TITLE = { home: '지금 가기 좋은 곳', alerts: '오늘 조심할 점', settings: '알림 설정', place: '장소' };
+  var STATE_TITLE = { home: '지금 가기 좋은 곳', alerts: '오늘 조심할 점', settings: '알림 설정', place: '장소', recs: '추천 결과' };
   function statusScreen(name, ld) {
     var demoEnd = state.demo ? '<button type="button" class="btn btn-text" id="endDemo">시연 상태 끝내기</button>' : '';
     var html;
@@ -739,7 +778,8 @@
         '<div class="stack"><button type="button" class="btn btn-primary" id="retry">다시 불러오기</button>' +
         '<button type="button" class="btn btn-text" data-go="#/start">처음으로</button>' + demoEnd + '</div></div>';
     }
-    return { title: STATE_TITLE[name], bar: true, back: name === 'place', tabs: name === 'place' ? 'home' : name, html: html, after: function () {
+    var sub = name === 'place' || name === 'recs';
+    return { title: STATE_TITLE[name], bar: true, back: sub, tabs: sub ? 'home' : name, html: html, after: function () {
       var e = document.getElementById('endDemo'); if (e) e.onclick = function () { state.demo = null; go('#/demo'); };
     } };
   }
@@ -799,6 +839,74 @@
         } };
     },
 
+    // 취향 입력: 질문 하나씩 (#/prefs/1 ~ #/prefs/4)
+    prefs: function (arg) {
+      var n = Math.min(Math.max(Number(arg) || 1, 1), PREFS.length), Q = PREFS[n - 1], last = n === PREFS.length;
+      var cur = state.prefs[Q.key];
+      var html = '<div class="prog" role="progressbar" aria-label="질문 진행" aria-valuemin="1" aria-valuemax="' + PREFS.length + '" aria-valuenow="' + n + '" aria-valuetext="' + PREFS.length + '개 중 ' + n + '번째 질문">' +
+        '<div class="bar"><i style="width:' + (n / PREFS.length * 100) + '%"></i></div><span class="pn">' + n + '/' + PREFS.length + '</span></div>' +
+        '<h2 class="big" style="font-size:25px;margin-top:0">' + esc(Q.q) + '</h2><p class="lead">' + esc(Q.lead) + '</p>' +
+        '<div class="opts" role="group" aria-label="' + esc(Q.q) + '">' +
+        Q.opts.map(function (o, i) {
+          return '<button type="button" class="opt" data-i="' + i + '" aria-pressed="' + (cur === o.v) + '"><b>' + esc(o.l) + '</b><span class="s">' + esc(o.s) + '</span><span class="ck" aria-hidden="true">✓</span></button>';
+        }).join('') + '</div>' +
+        '<div class="navrow"><button type="button" class="btn btn-secondary" id="prevQ">' + (n === 1 ? '홈으로' : '이전') + '</button>' +
+        '<button type="button" class="btn btn-primary" id="nextQ"' + (cur === undefined ? ' disabled' : '') + '>' + (last ? '추천 받기' : '다음') + '</button></div>';
+      return { title: '취향 고르기', bar: true, back: true, tabs: false, html: html, after: function () {
+        var next = document.getElementById('nextQ');
+        Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (b) {
+          b.onclick = function () {
+            state.prefs[Q.key] = Q.opts[Number(b.getAttribute('data-i'))].v;
+            Array.prototype.forEach.call(document.querySelectorAll('.opt'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+            next.disabled = false;
+          };
+        });
+        document.getElementById('prevQ').onclick = function () { go(n === 1 ? '#/home' : '#/prefs/' + (n - 1)); };
+        next.onclick = function () { go(last ? '#/recs' : '#/prefs/' + (n + 1)); };
+      } };
+    },
+
+    // 추천 결과: 고른 취향과 oreums.json 값을 견줘 점수가 높은 순으로 보여 줘요.
+    recs: function () {
+      var P = state.prefs;
+      if (P.who === undefined || P.walk === undefined || P.time === undefined || P.view === undefined) {
+        return { title: '추천 결과', bar: true, back: true, tabs: 'home', html:
+          '<p class="note"><b>아직 고르지 않은 질문이 있어요.</b> 네 가지를 모두 고르면 추천해 드려요.</p><button type="button" class="btn btn-primary" data-go="#/prefs/1">취향 고르기</button>' };
+      }
+      var WHO = { '혼자': '혼자 가기 좋아요', '커플': '커플에게 어울려요', '가족': '가족과 가기 좋아요', '친구': '친구와 가기 좋아요' };
+      var scored = state.places.map(function (p) {
+        var d = demoOf(p), score = 0, why = [];
+        if ((p.companions || []).indexOf(P.who) >= 0) { score += 3; why.push(WHO[P.who]); }
+        var gap = DIFF_RANK[p.difficulty] - P.walk;
+        if (gap <= 0) { score += 3; why.push('걷는 부담이 맞아요(' + p.difficulty + ')'); } else if (gap === 1) { score -= 2; } else { score -= 6; }
+        if (p.climbMinutes != null) {
+          // 고른 걷기 시간·가진 시간을 넘으면 추천에서 뺍니다.
+          if (p.climbMinutes > WALK_MAX_CLIMB[P.walk] || p.climbMinutes > TIME_MAX_CLIMB[P.time]) score -= 20;
+          else { score += 2; why.push('정상까지 약 ' + p.climbMinutes + '분'); }
+        } else why.push('걷는 시간은 확인 못 했어요');
+        var hit = (p.moodTags || []).filter(function (t) { return VIEW_RE[P.view].test(t); });
+        if (hit.length) { score += 4; why.push(hit[0]); }
+        if (d.s === 'stop') score -= 10;
+        return { p: p, score: score, why: why, hit: hit.length > 0 };
+      }).filter(function (x) { return x.score > 0 && x.hit; })
+        .sort(function (a, b) { return b.score - a.score || a.p.id - b.p.id; }).slice(0, 5);
+      var summary = esc(P.who) + ' · ' + WALK_NAME[P.walk] + ' · ' + TIME_NAME[P.time] + ' · ' + VIEW_NAME[P.view];
+      var html;
+      if (!scored.length) {
+        html = '<p class="note" role="status"><b>맞는 곳을 찾지 못했어요.</b> 조건을 조금 바꿔 볼까요?</p><p class="small">고른 조건: ' + summary + '</p>';
+      } else {
+        html = '<h2 class="big" style="font-size:24px;margin-top:0">이 ' + scored.length + '곳을 추천해요</h2><p class="lead">' + summary + ' 기준이에요.</p>' +
+          scored.map(function (x, i) {
+            return '<p class="why"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="sr-only">' + (i + 1) + '순위. </span>' + esc(x.why.join(' · ')) + '</p>' + card(x.p);
+          }).join('');
+        if (scored.some(function (x) { return x.p.verifyStatus === '확인 필요'; })) {
+          html += '<p class="note">해발이나 걷는 시간을 아직 확인 중인 곳이 있어요. 가기 전에 한 번 더 확인하세요. 통제·날씨는 시연용 예시예요.</p>';
+        } else html += '<p class="note">통제·날씨는 시연용 예시예요.</p>';
+      }
+      html += '<div class="stack"><button type="button" class="btn btn-secondary" data-go="#/prefs/1">취향 다시 고르기</button><button type="button" class="btn btn-text" data-go="#/home">전체 목록 보기</button></div>';
+      return { title: '추천 결과', bar: true, back: true, tabs: 'home', html: html };
+    },
+
     // 시연용: 평소에는 보기 어려운 상태 화면을 눌러서 볼 수 있어요.
     demo: function () {
       state.demo = null;
@@ -818,6 +926,7 @@
     home: function () {
       var list = visiblePlaces();
       var body = (state.stale ? '<div class="banner" role="status">최신 정보를 불러오지 못했어요. 저장해 둔 정보를 보여 드려요. <button type="button" class="btn btn-text" id="retry" style="display:inline-grid;width:auto">다시 불러오기</button></div>' : '') +
+        '<button type="button" class="btn btn-secondary" data-go="#/prefs/1" style="margin:0 0 12px">내 취향으로 골라 보기</button>' +
         '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + ' · ' + esc(state.region) + '</span></div>' +
         '<div class="filters" role="group" aria-label="필터">' +
         '<button type="button" class="chipbtn" style="padding:0 14px" aria-pressed="' + state.onlyOpen + '" id="openOnly">통제 없는 곳만</button>' +
@@ -899,7 +1008,7 @@
     return { name: m && screens[m[1]] ? m[1] : 'start', arg: m && m[2] };
   }
   function render() {
-    var r = route(), needsData = { home: 1, place: 1, alerts: 1, settings: 1 };
+    var r = route(), needsData = { home: 1, place: 1, alerts: 1, settings: 1, recs: 1 };
     var ld = state.demo === 'loading' ? 'loading' : state.demo === 'error' ? 'error' : state.load;
     var sc = needsData[r.name] && ld !== 'ok' ? statusScreen(r.name, ld) : screens[r.name](r.arg);
     view.innerHTML = sc.html;
