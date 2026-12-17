@@ -704,7 +704,7 @@
       { v: 'sea', l: '바다가 보이는 곳', s: '탁 트인 바다 전망' }, { v: 'susuki', l: '억새가 출렁이는 곳', s: '가을 들판' },
       { v: 'sun', l: '해 뜨고 지는 곳', s: '일출과 노을' }, { v: 'forest', l: '숲길과 분화구', s: '걷는 재미가 있는 곳' }] }
   ];
-  var VIEW_RE = { sea: /바다|우도|마라도|비양도|섬/, susuki: /억새/, sun: /일출|노을|일몰/, forest: /숲|분화구|습지|호수/ };
+  var VIEW_RE = { sea: /바다|우도|마라도|비양도|섬/, susuki: /억새/, sun: /^(일출|노을|일몰)/, forest: /숲|분화구|습지|호수/ };
   var VIEW_NAME = { sea: '바다 풍경', susuki: '억새 풍경', sun: '일출·노을', forest: '숲길·분화구' };
   var WALK_NAME = ['가볍게(20분 이하)', '적당히(30~40분)', '넉넉히(1시간 이상)'];
   var TIME_NAME = ['1시간 안팎', '2~3시간', '반나절 이상'];
@@ -786,9 +786,12 @@
   }
 
   // ---- 규칙 추천 (점수표: docs/추천규칙.md) ----
-  // 동행 +3 · 체력 +3 · 시간 +2 · 풍경 +4 (+1: 풍경 태그가 둘 이상 맞을 때). 통제이거나 체력·시간이 넘치면 제외.
+  // 동행 +3 · 체력 +3/+2/+1(난이도가 체력과 딱 맞을수록 높게) · 시간 +2/+1 · 풍경 +4 (+1: 풍경 태그가 둘 이상 맞을 때).
+  // 통제이거나 체력·시간이 넘치면 제외.
   var REC_COUNT = 3;
-  var POINTS = { who: 3, stamina: 3, time: 2, view: 4, viewExtra: 1 };
+  var POINTS = { who: 3, stamina: [3, 2, 1], time: 2, timeHalf: 1, view: 4, viewExtra: 1 };   // stamina[n]: 난이도가 체력보다 n단계 쉬울 때
+  var TIME_TARGET = [12, 40, 60];   // 점수가 같을 때, 정상까지 이 분에 가까운 곳을 먼저
+  var TIME_SWEET = [[0, 25], [15, 60], [30, 9999]];   // 고른 시간에 '딱 맞는' 정상까지 분 범위. 이보다 짧으면 +1
   // 한 줄 이유를 만들 때 쓰는 말. 앞쪽(…고)은 뒤에 이어질 때, 뒤쪽(…요)은 문장 끝에 와요.
   var WHO_PHRASE = { '혼자': ['혼자 가기 좋고', '혼자 가기 좋아요'], '커플': ['커플에게 어울리고', '커플에게 어울려요'], '가족': ['가족과 가기 좋고', '가족과 가기 좋아요'], '친구': ['친구와 가기 좋고', '친구와 가기 좋아요'] };
   var WALK_ADV = ['가볍게', '적당히', '넉넉히'];
@@ -802,25 +805,32 @@
       if (DIFF_RANK[p.difficulty] > P.walk) return;                         // 제외: 체력보다 어려운 난이도
       if (p.climbMinutes != null && (p.climbMinutes > WALK_MAX_CLIMB[P.walk] || p.climbMinutes > TIME_MAX_CLIMB[P.time])) return;   // 제외: 걷는 시간·가진 시간 초과
       if ((p.companions || []).indexOf(P.who) >= 0) { score += POINTS.who; parts.push(WHO_PHRASE[P.who]); }
-      score += POINTS.stamina;
+      score += POINTS.stamina[P.walk - DIFF_RANK[p.difficulty]];
       if (p.climbMinutes != null) {
-        score += POINTS.time;
-        var s = '정상까지 약 ' + p.climbMinutes + '분이라 ' + WALK_ADV[P.walk] + ' 걷고 ' + TIME_IN[P.time] + ' 다녀올 수 있';
+        var sw = TIME_SWEET[P.time], s;
+        if (p.climbMinutes >= sw[0] && p.climbMinutes <= sw[1]) {
+          score += POINTS.time;
+          s = '정상까지 약 ' + p.climbMinutes + '분이라 ' + WALK_ADV[P.walk] + ' 걷고 ' + TIME_IN[P.time] + ' 다녀올 수 있';
+        } else {   // 시간 안에는 들어오지만 고른 시간보다 많이 짧아요.
+          score += POINTS.timeHalf;
+          s = '정상까지 약 ' + p.climbMinutes + '분이라 금방 다녀올 수 있';
+        }
         parts.push([s + '고', s + '어요']);
       } else {
+        score += POINTS.timeHalf;   // 걷는 시간을 모르면 절반만
         var t = p.difficulty + ' 코스지만 걷는 시간은 확인 못 했';
         parts.push([t + '고', t + '어요']);
       }
       var hit = (p.moodTags || []).filter(function (tag) { return VIEW_RE[P.view].test(tag); });
-      if (hit.length) {
-        score += POINTS.view + (hit.length > 1 ? POINTS.viewExtra : 0);
-        parts.push(VIEW_PHRASE[P.view]);
-      }
+      if (!hit.length) return;   // 제외: 고른 풍경이 하나도 안 맞으면 자리를 채우려고 추천하지 않아요.
+      score += POINTS.view + (hit.length > 1 ? POINTS.viewExtra : 0);
+      parts.push(VIEW_PHRASE[P.view]);
       var reason = parts.map(function (x, i) { return i === parts.length - 1 ? x[1] : x[0]; }).join(', ') + '.';
-      out.push({ p: p, score: score, reason: reason, sure: p.verifyStatus === '대체로 확인됨' ? 1 : 0, ok: demoOf(p).s === 'ok' ? 1 : 0 });
+      out.push({ p: p, score: score, reason: reason, sure: p.verifyStatus === '대체로 확인됨' ? 1 : 0, ok: demoOf(p).s === 'ok' ? 1 : 0,
+        gap: p.climbMinutes != null ? Math.abs(p.climbMinutes - TIME_TARGET[P.time]) : 999 });
     });
-    // 점수가 같으면: 확인된 정보 우선 → 갈 수 있음 우선 → 번호 순
-    out.sort(function (a, b) { return b.score - a.score || b.sure - a.sure || b.ok - a.ok || a.p.id - b.p.id; });
+    // 점수가 같으면: 확인된 정보 우선 → 갈 수 있음 우선 → 고른 시간에 더 딱 맞는 곳 → 번호 순
+    out.sort(function (a, b) { return b.score - a.score || b.sure - a.sure || b.ok - a.ok || a.gap - b.gap || a.p.id - b.p.id; });
     return out.slice(0, REC_COUNT);
   }
 
