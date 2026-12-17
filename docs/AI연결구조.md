@@ -132,6 +132,36 @@
 3. 서버가 이 사이트의 주소(출처)에서 오는 요청을 받도록 허용(CORS)해야 합니다.
 4. 말투나 규칙을 바꾸고 싶으면 `prompts/system-prompt.md`만 고치면 됩니다.
 
+## 7-1. 내 컴퓨터에서 시험하기 (하위 에이전트가 AI 역할)
+
+실제 AI 없이 연결 흐름을 시험하는 방법입니다. 저장소의 `config.js`는 `none` 그대로 두고, 테스트 서버가 시험 중에만 `config.js`를 `proxy` 설정으로 바꿔서 내보냅니다.
+
+```
+ 브라우저 ──POST /api/recommend──▶ tools/test-ai/serve-test.ps1 (localhost:8787)
+                                     │ 요청을 req-<번호>.json 으로 저장
+                                     ▼
+                            큐 폴더 (임시 폴더)
+                                     ▲
+ 하위 에이전트 ──wait-request.ps1──┘  요청이 오면 prompts/system-prompt.md 를 지시로
+ (AI 역할)                             oreums.json 후보 안에서 3곳을 골라 res-<번호>.json 에 씀
+                                     │
+ 브라우저 ◀──── 서버가 답을 그대로 돌려줌 ◀──┘
+```
+
+| 파일 | 역할 |
+|---|---|
+| `tools/test-ai/serve-test.ps1` | localhost 전용 테스트 서버. 앱 파일을 내보내고 `/config.js`는 시험용 설정으로 바꿔 줌. `/api/recommend` 요청은 큐에 쌓고 답을 기다림. 대기 에이전트가 없으면 바로 503(연결 실패)을 돌려줘 규칙 추천으로 넘어감 |
+| `tools/test-ai/wait-request.ps1` | 에이전트가 쓰는 대기 스크립트. 새 요청이 오면 경로를 알려 주고, 호출할 때마다 "듣고 있음" 표시(heartbeat)를 갱신 |
+
+실행 예 (큐 폴더는 임시 폴더로 정하세요):
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-ai\serve-test.ps1 -Root . -Queue $env:TEMP\ai-queue -Port 8787
+```
+
+- 서버를 끄려면 `-Queue` 폴더의 `server.pid`에 적힌 프로세스를 종료하세요. 에이전트를 끝내려면 큐 폴더에 `stop.flag` 파일을 만들면 됩니다(20분 동안 요청이 없어도 스스로 끝남).
+- 이 방식은 시험용입니다. 서버는 localhost에서만 열리고 외부에서 접근할 수 없지만, 실제 서비스용 서버를 대신하지는 않습니다.
+
 ## 8. 확인한 것과 못 한 것
 - 확인함: `연결 안 함`, 시험용 정상 답, 형식 틀림, 연결 실패, 시간 초과, 서버 오류(500), 네트워크 오류, JSON이 아닌 답, 통제된 곳·같은 곳 두 번·2곳뿐·너무 긴 이유·없는 id를 고른 답, 고정 지시 파일 없음. 모두 규칙 추천으로 대신 보여 줌.
 - 확인함: 요청에 고정 지시 전문, 취향 4가지, 오름 22곳, 시연용 상태가 들어감.

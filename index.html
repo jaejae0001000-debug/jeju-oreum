@@ -876,7 +876,8 @@
     var pillCls = st.test ? 'pill test' : st.usable ? 'pill' : 'pill off';
     var head = '<div class="aihead"><h2>AI 추천</h2><span class="' + pillCls + '">' + esc(st.label) + '</span></div>', body;
     if (ai.status === 'loading') {
-      body = '<p class="msg" role="status">AI가 고르는 중이에요. 잠시만 기다려 주세요.</p><button type="button" class="btn btn-secondary" disabled>고르는 중…</button>';
+      body = '<p class="msg" role="status">추천을 고르는 중…</p><div class="skel" style="height:8px;margin:0 0 12px" aria-hidden="true"></div>' +
+        '<button type="button" class="btn btn-secondary" disabled>고르는 중…</button>';
     } else if (ai.status === 'ok') {
       body = '<p>' + (ai.test ? '시험용 가짜 답을 보여 드리고 있어요.' : 'AI가 고른 곳이에요.') + ' 규칙 추천과 견줘 볼 수 있어요.</p>' +
         '<button type="button" class="btn btn-secondary" id="aiToggle">' + (ai.view === 'rule' ? 'AI 추천으로 보기' : '규칙 추천으로 보기') + '</button>';
