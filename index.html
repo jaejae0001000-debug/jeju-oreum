@@ -92,7 +92,27 @@
   .card h3 { margin: 0; font-size: 19px; } .card .where { margin: 0 0 6px; font-size: 14px; color: var(--stone); }
   .card .msg { margin: 0 0 6px; font-weight: 700; font-size: 15px; }
   /* 추천 카드 위의 그림. AI로 만든 일러스트이거나, 없을 때는 콘셉트 색의 기본 그림이에요. */
-  .thumb { display: block; margin: 0 0 10px; }
+  .thumb { display: block; position: relative; margin: 0 0 10px; }
+  .thumb .pin { position: absolute; left: 8px; top: 8px; z-index: 1; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--tangerine); color: var(--basalt); font-weight: 900; font-size: 15px; box-shadow: 0 1px 4px rgba(37,52,58,.28); }
+  /* 추천 결과 카드: 이미지 · 이름 · 이유 · 오르는 시간 · 난이도 */
+  .rec .rhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4px; }
+  .rec .rhead h3 { font-size: 20px; }
+  .rec .reason { margin: 0 0 10px; font-size: 15px; font-weight: 700; color: var(--sea-deep); }
+  .rec .msg { font-size: 14px; color: var(--basalt); }
+  .rfacts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .rfacts .rf { display: block; background: var(--sea-light); border-radius: 12px; padding: 8px 10px; }
+  .rfacts .k { display: block; font-size: 13px; color: var(--stone); }
+  .rfacts .v { display: block; font-size: 16px; font-weight: 800; color: var(--basalt); }
+  /* 추천을 고르는 중 · 결과 없음 화면 */
+  .picking, .state .pick-art { text-align: center; }
+  .pick-art { display: block; width: 100%; max-width: 340px; height: auto; margin: 0 auto 18px; border-radius: 18px; }
+  .picking { padding: 10px 4px 4px; }
+  .pick-sun { animation: bob 2.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+  .dots { margin: 0 0 12px; } .dots i { display: inline-block; width: 9px; height: 9px; margin: 0 4px; border-radius: 50%; background: var(--sea); animation: dot 1.2s ease-in-out infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; } .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes dot { 0%, 80%, 100% { opacity: .25; transform: scale(.8); } 40% { opacity: 1; transform: scale(1.1); } }
+  @media (prefers-reduced-motion: reduce) { .pick-sun, .dots i { animation: none; } .dots i { opacity: .7; } }
   .thumb .thumb-img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; object-position: center 62%; border-radius: 12px; background: var(--sea-light); }
   .thumb .cap { display: block; margin-top: 4px; font-size: 13px; line-height: 1.3; color: var(--stone); text-align: right; }
   .facts { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; color: var(--basalt); margin: 0; padding: 0; list-style: none; }
@@ -740,7 +760,7 @@
   var ORDER = { ok: 0, warn: 1, stop: 2 };
 
   // load: loading(불러오는 중) | ok | error(불러오기 실패). stale: 저장해 둔 사본을 쓰는 중. demo: 시연용 상태 화면
-  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null, prefs: {}, ai: { status: 'idle' }, aiToken: 0 };
+  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null, prefs: {}, ai: { status: 'idle' }, aiToken: 0, recBusy: false, recSkip: [] };
 
   // ---- 취향 입력 질문 (한 화면에 하나씩) ----
   var PREFS = [
@@ -857,16 +877,19 @@
     '<path d="M0 230 Q90 150 190 205 T400 190 Q450 175 480 195 V320 H0Z" fill="#2f7479" opacity=".55"/>' +
     '<path d="M0 262 Q120 190 240 248 T480 232 V320 H0Z" fill="#1f5256"/></svg>';
   var CAP_AI = 'AI로 만든 이미지', CAP_DEFAULT = '기본 그림 · 이미지 준비 중';
-  function thumb(p) {
+  function thumb(p, rank) {
     var has = typeof p.image === 'string' && /^images\/[\w\-\/]+\.(jpg|png|webp)$/.test(p.image);
-    return '<span class="thumb">' + (has
+    return '<span class="thumb">' + (rank ? '<span class="pin" aria-hidden="true">' + rank + '</span>' : '') + (has
       ? '<img class="thumb-img" src="' + esc(p.image) + '" alt="' + esc(p.name) + ' 일러스트" loading="lazy" width="480" height="480"><span class="cap">' + CAP_AI + '</span>'
       : DEFAULT_ART + '<span class="cap">' + CAP_DEFAULT + '</span>') + '</span>';
   }
   // 그림 파일을 못 불러오면 기본 그림으로 바꿔요. (img의 error는 거품처럼 올라가지 않아서 capture로 받아요)
   document.addEventListener('error', function (e) {
     var t = e.target;
-    if (t && t.tagName === 'IMG' && t.classList.contains('thumb-img')) t.parentNode.innerHTML = DEFAULT_ART + '<span class="cap">' + CAP_DEFAULT + '</span>';
+    if (t && t.tagName === 'IMG' && t.classList.contains('thumb-img')) {
+      var pin = t.parentNode.querySelector('.pin');   // 순위 표시는 그대로 두고 그림만 바꿔요
+      t.parentNode.innerHTML = (pin ? pin.outerHTML : '') + DEFAULT_ART + '<span class="cap">' + CAP_DEFAULT + '</span>';
+    }
   }, true);
 
   function card(p, withImage) {
@@ -875,6 +898,94 @@
       (withImage ? thumb(p) : '') + badge(s) + '<h3>' + esc(p.name) + '</h3><p class="where">' + esc(p.location) + '</p>' +
       '<p class="msg">' + esc(d.msg) + '</p>' +
       '<ul class="facts"><li>' + esc(walkFact(p)) + '</li><li>' + esc(elevText(p)) + '</li></ul></button>';
+  }
+
+  // ---- 추천 결과 화면 도우미 ----
+  function prefSummary(P) { return esc(P.who) + ' · ' + WALK_NAME[P.walk] + ' · ' + TIME_NAME[P.time] + ' · ' + VIEW_NAME[P.view]; }
+  function climbText(p) {   // 카드에 쓰는 '오르는 시간'. 확인 못 한 숫자는 그대로 믿게 두지 않고 표시해요.
+    var w = p.walk || {}, t;
+    if (w.summitMinutes) t = fmtWalk(w.summitMinutes);
+    else if (w.roundTripMinutes) t = '왕복 ' + fmtWalk(w.roundTripMinutes);
+    else return '확인 못 했어요';
+    t = t.replace(/\s*\([^)]*\)/g, '').trim();   // 괄호 설명(예: 둘레길 한 바퀴)은 카드에서 빼요
+    return t + (p.verifyStatus === '확인 필요' ? ' (확인 중)' : '');
+  }
+  // 결과 카드: 이미지 · 이름 · 추천 이유 · 오르는 시간 · 난이도 (통제·주의 상태는 안전 때문에 함께 보여 줘요)
+  function recCard(p, reason, i, scoreNote) {
+    var d = demoOf(p), s = d.s;
+    return '<button type="button" class="card rec ' + s + '" data-go="#/place/' + p.id + '">' + thumb(p, i + 1) +
+      '<div class="rhead"><h3>' + esc(p.name) + '</h3>' + badge(s) + '</div>' +
+      '<span class="sr-only">' + (i + 1) + '순위' + (scoreNote || '') + '. </span>' +
+      '<p class="reason">' + esc(reason) + '</p>' + (s === 'ok' ? '' : '<p class="msg">' + esc(d.msg) + '</p>') +
+      '<span class="rfacts"><span class="rf"><span class="k">오르는 시간</span><span class="v">' + esc(climbText(p)) + '</span></span>' +
+      '<span class="rf"><span class="k">난이도</span><span class="v">' + esc(p.difficulty || '확인 못 했어요') + '</span></span></span></button>';
+  }
+  // 고르는 동안 보여 주는 그림(귤색 해가 천천히 떠올라요)과 결과 없음 그림(해가 점선으로만 있어요). 색은 콘셉트 팔레트만 써요.
+  var PICK_ART = '<svg class="pick-art" viewBox="0 0 340 190" aria-hidden="true" focusable="false"><rect width="340" height="190" fill="#e3eeed"/>' +
+    '<circle class="pick-sun" cx="236" cy="64" r="26" fill="#e8a25c"/>' +
+    '<path d="M0 128 Q60 84 128 118 T262 108 Q306 98 340 116 V190 H0Z" fill="#2f7479" opacity=".55"/>' +
+    '<path d="M0 152 Q86 108 170 146 T340 138 V190 H0Z" fill="#1f5256"/></svg>';
+  var EMPTY_ART = '<svg class="pick-art" viewBox="0 0 340 190" aria-hidden="true" focusable="false"><rect width="340" height="190" fill="#e3eeed"/>' +
+    '<circle cx="236" cy="64" r="26" fill="none" stroke="#e8a25c" stroke-width="3" stroke-dasharray="5 7"/>' +
+    '<path d="M0 128 Q60 84 128 118 T262 108 Q306 98 340 116 V190 H0Z" fill="#2f7479" opacity=".3"/>' +
+    '<path d="M0 152 Q86 108 170 146 T340 138 V190 H0Z" fill="#2f7479" opacity=".6"/></svg>';
+  // 규칙 추천은 바로 계산되지만, '고르는 중'이라는 걸 알 수 있게 잠깐 로딩 화면을 보여 줘요.
+  function pickBusy(ms) {
+    state.recBusy = true; clearTimeout(pickBusy._t);
+    pickBusy._t = setTimeout(function () { state.recBusy = false; if (location.hash === '#/recs') render(); }, ms || 900);
+  }
+  function loadingRecs(P, isAI) {
+    var html = '<div class="picking" role="status" aria-live="polite">' + PICK_ART +
+      '<h2 class="big" style="font-size:24px;margin-top:0">' + (isAI ? 'AI에게 물어보는 중이에요' : '추천을 고르는 중이에요') + '</h2>' +
+      '<p class="lead">' + (isAI ? '추천 이유와 코스까지 쓰고 있어요. 조금만 기다려 주세요.' : '고른 취향과 오늘의 상태를 맞춰 보고 있어요.') + '</p>' +
+      '<p class="dots" aria-hidden="true"><i></i><i></i><i></i></p><p class="small">' + prefSummary(P) + '</p>' +
+      (isAI ? '<button type="button" class="btn btn-text" id="aiCancel">그만두고 규칙 추천 보기</button>' : '') + '</div>';
+    return { title: '추천 결과', bar: true, back: true, tabs: 'home', html: html, after: function () {
+      var c = document.getElementById('aiCancel');
+      if (c) c.onclick = function () { state.aiToken++; state.ai = { status: 'idle' }; render(); };
+    } };
+  }
+  // 조건을 한 가지만 바꿔도 맞는 곳이 생기는 경우를 찾아 바꿔 보라고 알려 줘요.
+  function relaxOptions(P) {
+    var out = [];
+    function tryP(key, val, label) {
+      var Q = { who: P.who, walk: P.walk, time: P.time, view: P.view }; Q[key] = val;
+      var n = recommend(Q, []).length; if (n) out.push({ key: key, val: val, n: n, label: label });
+    }
+    if (P.walk < 2) { var w = PREFS[1].opts[P.walk + 1]; tryP('walk', P.walk + 1, '걷는 시간을 ‘' + w.l + '’(' + w.s + ')로 넓혀 보기'); }
+    if (P.time < 2) { var t = PREFS[2].opts[P.time + 1]; tryP('time', P.time + 1, '시간을 ‘' + t.l + '’로 넓혀 보기'); }
+    PREFS[3].opts.forEach(function (o) { if (o.v !== P.view) tryP('view', o.v, '풍경을 ‘' + o.l + '’로 바꿔 보기'); });
+    return out.sort(function (a, b) { return b.n - a.n; }).slice(0, 3);
+  }
+  function emptyRecs(P, exhausted) {
+    var html, opts = exhausted ? [] : relaxOptions(P);
+    if (exhausted) {
+      html = '<div class="state">' + EMPTY_ART + '<h2 class="big" style="font-size:24px;margin-top:0">여기까지예요</h2>' +
+        '<p class="lead">' + prefSummary(P) + ' 기준으로 맞는 곳을 모두 보여 드렸어요.</p>' +
+        '<div class="stack"><button type="button" class="btn btn-primary" id="restartRec">처음 추천 다시 보기</button>' +
+        '<button type="button" class="btn btn-secondary" data-go="#/prefs/1">취향 바꾸기</button>' +
+        '<button type="button" class="btn btn-text" data-go="#/home">전체 목록 보기</button></div></div>';
+    } else {
+      html = '<div class="state" role="status">' + EMPTY_ART + '<h2 class="big" style="font-size:24px;margin-top:0">맞는 곳을 찾지 못했어요</h2>' +
+        '<p class="lead">' + prefSummary(P) + ' 기준으로는 보여 드릴 오름이 없어요. 통제 중이거나 걷는 시간·난이도가 넘는 곳은 뺐어요.</p>' +
+        (opts.length ? '<h3 class="sec">이렇게 바꾸면 찾을 수 있어요</h3><div class="stack">' +
+          opts.map(function (o) { return '<button type="button" class="btn btn-secondary" data-relax="' + o.key + '" data-val="' + o.val + '">' + esc(o.label) + '</button>'; }).join('') + '</div>' : '') +
+        '<div class="stack" style="margin-top:12px"><button type="button" class="btn ' + (opts.length ? 'btn-secondary' : 'btn-primary') + '" data-go="#/prefs/1">취향 바꾸기</button>' +
+        '<button type="button" class="btn btn-text" data-go="#/home">전체 목록 보기</button>' +
+        (state.demo === 'recsEmpty' ? '<button type="button" class="btn btn-text" id="endDemoRec">시연 상태 끝내기</button>' : '') + '</div></div>';
+    }
+    return { title: '추천 결과', bar: true, back: true, tabs: 'home', html: html, after: function () {
+      var r = document.getElementById('restartRec'), ed = document.getElementById('endDemoRec');
+      if (r) r.onclick = function () { state.recSkip = []; pickBusy(); render(); };
+      if (ed) ed.onclick = function () { state.demo = null; go('#/demo'); };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-relax]'), function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-relax'), v = b.getAttribute('data-val');
+          state.prefs[k] = k === 'view' ? v : Number(v);
+          state.demo = null; state.aiToken++; state.ai = { status: 'idle' }; state.recSkip = []; pickBusy(); render();
+        };
+      });
+    } };
   }
 
   // 정보를 불러오는 중이거나 실패했을 때 보여 주는 화면
@@ -909,10 +1020,11 @@
   var WALK_ADV = ['가볍게', '적당히', '넉넉히'];
   var TIME_IN = ['1시간 안팎이면', '2~3시간이면', '반나절이면 충분히'];
   var VIEW_PHRASE = { sea: ['바다 풍경이 좋고', '바다 풍경이 좋아요'], susuki: ['억새 풍경이 좋고', '억새 풍경이 좋아요'], sun: ['일출이나 노을을 보기 좋고', '일출이나 노을을 보기 좋아요'], forest: ['숲길이나 분화구를 걷기 좋고', '숲길이나 분화구를 걷기 좋아요'] };
-  function recommend(P) {
+  function recommend(P, skip) {   // skip: 이미 보여 드린 곳의 번호(다시 추천 받기에서 빼요)
     var out = [];
     state.places.forEach(function (p) {
       var score = 0, parts = [];   // parts: [이어 쓰는 말, 문장 끝 말]
+      if (skip && skip.indexOf(p.id) >= 0) return;                          // 제외: 방금 본 곳
       if (demoOf(p).s === 'stop') return;                                   // 제외: 통제
       if (DIFF_RANK[p.difficulty] > P.walk) return;                         // 제외: 체력보다 어려운 난이도
       if (p.climbMinutes != null && (p.climbMinutes > WALK_MAX_CLIMB[P.walk] || p.climbMinutes > TIME_MAX_CLIMB[P.time])) return;   // 제외: 걷는 시간·가진 시간 초과
@@ -1086,39 +1198,39 @@
         });
         document.getElementById('prevQ').onclick = function () { go(n === 1 ? '#/home' : '#/prefs/' + (n - 1)); };
         next.onclick = function () {
-          if (last) { state.aiToken++; state.ai = { status: 'idle' }; }   // 새 취향이니 AI 답은 처음부터
+          if (last) { state.aiToken++; state.ai = { status: 'idle' }; state.recSkip = []; if (state.demo === 'recsEmpty') state.demo = null; pickBusy(); }   // 새 취향이니 AI 답과 '이미 본 곳'은 처음부터
           go(last ? '#/recs' : '#/prefs/' + (n + 1));
         };
       } };
     },
 
     // 추천 결과: 고른 취향과 oreums.json 값을 견줘 점수가 높은 순으로 보여 줘요.
+    // 고르는 동안은 로딩 화면, 맞는 곳이 없으면 결과 없음 화면이 나와요.
     recs: function () {
       var P = state.prefs;
       if (P.who === undefined || P.walk === undefined || P.time === undefined || P.view === undefined) {
         return { title: '추천 결과', bar: true, back: true, tabs: 'home', html:
           '<p class="note"><b>아직 고르지 않은 질문이 있어요.</b> 네 가지를 모두 고르면 추천해 드려요.</p><button type="button" class="btn btn-primary" data-go="#/prefs/1">취향 고르기</button>' };
       }
-      var scored = recommend(P);   // 규칙 추천. 점수 규칙은 docs/추천규칙.md 와 같아요. AI가 못 답할 때도 이걸 보여 줘요.
-      var summary = esc(P.who) + ' · ' + WALK_NAME[P.walk] + ' · ' + TIME_NAME[P.time] + ' · ' + VIEW_NAME[P.view];
-      var ai = state.ai, showAI = ai.status === 'ok' && ai.view !== 'rule';
+      var ai = state.ai;
+      if (state.demo === 'recsEmpty') return emptyRecs(P, false);   // 시연용: 지금 데이터로는 맞는 곳이 0곳이 되기 어려워서 이 화면을 억지로 보여 줘요.
+      if (state.recBusy || ai.status === 'loading') return loadingRecs(P, ai.status === 'loading');
+      var skip = state.recSkip || [];
+      var scored = recommend(P, skip);   // 규칙 추천. 점수 규칙은 docs/추천규칙.md 와 같아요. AI가 못 답할 때도 이걸 보여 줘요.
+      var showAI = ai.status === 'ok' && ai.view !== 'rule';
+      var aiTop = ai.status === 'ok' || ai.status === 'error';   // AI가 답했거나 실패했을 때만 위에 알려요. 평소엔 결과를 먼저 보이게 카드 아래에 둬요.
+      if (!showAI && !scored.length) return emptyRecs(P, skip.length > 0);
       var html = '<h2 class="big" style="font-size:24px;margin-top:0">' +
-        (showAI ? 'AI가 고른 ' + ai.picks.length + '곳이에요' : !scored.length ? '맞는 곳을 찾지 못했어요' : scored.length < REC_COUNT ? '맞는 ' + scored.length + '곳을 찾았어요' : '이 ' + scored.length + '곳을 추천해요') +
-        '</h2><p class="lead">' + summary + ' 기준이에요.</p>' + aiPanel(ai);
+        (showAI ? 'AI가 고른 ' + ai.picks.length + '곳이에요' : skip.length ? '다른 ' + scored.length + '곳을 골랐어요' : scored.length < REC_COUNT ? '맞는 ' + scored.length + '곳을 찾았어요' : '이 ' + scored.length + '곳을 추천해요') +
+        '</h2><p class="lead">' + prefSummary(P) + ' 기준이에요.</p>' + (aiTop ? aiPanel(ai) : '');
       if (showAI) {
         html += ai.picks.map(function (x, i) {
-          var p = placeById(x.id);
-          return '<p class="why"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="sr-only">' + (i + 1) + '순위. </span>' + esc(x.reason) + '</p>' + card(p, true) +
-            '<div class="course"><b>코스 설명</b><p>' + esc(x.course) + '</p></div>';
+          return recCard(placeById(x.id), x.reason, i, '') + '<div class="course"><b>코스 설명</b><p>' + esc(x.course) + '</p></div>';
         }).join('');
         if (ai.caution) html += '<p class="note">' + esc(ai.caution) + '</p>';
         html += '<p class="note">' + (ai.test ? '시험용 가짜 답이에요. 실제 AI의 추천이 아니에요. ' : '') + '해발이나 걷는 시간은 가기 전에 한 번 더 확인하세요. 통제·날씨는 시연용 예시예요.</p>';
-      } else if (!scored.length) {
-        html += '<p class="note" role="status"><b>조건에 맞는 곳이 없어요.</b> 조건을 조금 바꿔 볼까요?</p>';
       } else {
-        html += scored.map(function (x, i) {
-          return '<p class="why"><span class="rank" aria-hidden="true">' + (i + 1) + '</span><span class="sr-only">' + (i + 1) + '순위, ' + x.score + '점. </span>' + esc(x.reason) + ' <span class="pts">' + x.score + '점</span></p>' + card(x.p, true);
-        }).join('');
+        html += scored.map(function (x, i) { return recCard(x.p, x.reason, i, ', ' + x.score + '점'); }).join('');
         if (scored.some(function (x) { return x.p.verifyStatus === '확인 필요'; })) {
           html += '<p class="note">해발이나 걷는 시간을 아직 확인 중인 곳이 있어요. 가기 전에 한 번 더 확인하세요. 통제·날씨는 시연용 예시예요.</p>';
         } else html += '<p class="note">통제·날씨는 시연용 예시예요.</p>';
@@ -1127,14 +1239,22 @@
       var shown = showAI
         ? ai.picks.map(function (x) { return { p: placeById(x.id), reason: x.reason }; })
         : scored.map(function (x) { return { p: x.p, reason: x.shareReason }; });
-      html += '<div class="stack">' + (shown.length ? '<button type="button" class="btn btn-primary" id="copyBtn">결과 복사하기</button>' : '') +
-        '<button type="button" class="btn btn-secondary" data-go="#/prefs/1">취향 다시 고르기</button><button type="button" class="btn btn-text" data-go="#/home">전체 목록 보기</button></div>' +
+      html += (aiTop ? '' : aiPanel(ai)) + '<div class="stack"><button type="button" class="btn btn-primary" id="copyBtn">결과 복사하기</button>' +
+        '<div class="navrow"><button type="button" class="btn btn-secondary" id="againBtn">다시 추천 받기</button>' +
+        '<button type="button" class="btn btn-secondary" data-go="#/prefs/1">취향 바꾸기</button></div>' +
+        '<button type="button" class="btn btn-text" data-go="#/home">전체 목록 보기</button></div>' +
         '<div id="shareBox"></div>';
       return { title: '추천 결과', bar: true, back: true, tabs: 'home', html: html, after: function () {
-        var b = document.getElementById('aiBtn'), t = document.getElementById('aiToggle'), c = document.getElementById('copyBtn');
+        var b = document.getElementById('aiBtn'), t = document.getElementById('aiToggle'), c = document.getElementById('copyBtn'), a = document.getElementById('againBtn');
         if (b) b.onclick = function () { askAI(P); };
         if (t) t.onclick = function () { state.ai.view = state.ai.view === 'rule' ? 'ai' : 'rule'; render(); };
         if (c) c.onclick = function () { copyResult(shareText(shown)); };
+        // 다시 추천 받기: AI 추천을 보고 있으면 AI에게 다시 묻고, 규칙 추천이면 방금 본 곳을 빼고 다음으로 맞는 곳을 골라요.
+        if (a) a.onclick = function () {
+          if (showAI) { askAI(P); return; }
+          state.recSkip = skip.concat(scored.map(function (x) { return x.p.id; }));
+          pickBusy(); render();
+        };
       } };
     },
 
@@ -1145,11 +1265,24 @@
         '<p class="lead">실제로는 드물게 나오는 화면이에요. 눌러서 어떻게 보이는지 확인해 보세요.</p>' +
         '<div class="stack"><button type="button" class="btn btn-secondary" data-demo-state="loading">불러오는 중 화면</button>' +
         '<button type="button" class="btn btn-secondary" data-demo-state="error">불러오기 실패 화면</button>' +
-        '<button type="button" class="btn btn-secondary" data-demo-state="empty">결과 없음 화면</button></div>' +
+        '<button type="button" class="btn btn-secondary" data-demo-state="empty">결과 없음 화면</button>' +
+        '<button type="button" class="btn btn-secondary" data-demo-rec="loading">추천 고르는 중 화면</button>' +
+        '<button type="button" class="btn btn-secondary" data-demo-rec="empty">추천 결과 없음 화면</button></div>' +
         '<p class="small" style="margin-top:14px">시연이 끝나면 각 화면의 "시연 상태 끝내기"나 "범위 넓히기"를 눌러 원래대로 돌아와요.</p>',
         after: function () {
           Array.prototype.forEach.call(document.querySelectorAll('[data-demo-state]'), function (b) {
             b.onclick = function () { state.demo = b.getAttribute('data-demo-state'); go('#/home'); };
+          });
+          // 추천 화면 시연: 취향을 정해 두고 고르는 중(5초) 또는 맞는 곳이 없는 화면으로 가요.
+          Array.prototype.forEach.call(document.querySelectorAll('[data-demo-rec]'), function (b) {
+            b.onclick = function () {
+              var k = b.getAttribute('data-demo-rec');
+              state.aiToken++; state.ai = { status: 'idle' }; state.recSkip = [];
+              state.demo = k === 'empty' ? 'recsEmpty' : null;
+              state.prefs = k === 'empty' ? { who: '혼자', walk: 0, time: 0, view: 'forest' } : { who: '커플', walk: 0, time: 1, view: 'sea' };
+              if (k === 'loading') pickBusy(5000);
+              go('#/recs');
+            };
           });
         } };
     },
