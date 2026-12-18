@@ -29,5 +29,14 @@ window.JEJU_CONFIG = {
     // provider가 'mock'일 때만 쓰는 시험 설정
     //   'ok' 정상 답 | 'invalid' 형식이 틀린 답 | 'fail' 연결 실패 | 'slow' 시간 초과
     mock: { behavior: 'ok' }
+  },
+
+  // '오름 도우미' 대화창(챗봇) 연결. 요청·답 처리는 chat.js, 고정 지시는 prompts/chatbot-prompt.md
+  chat: {
+    // 'none' : 연결 안 함 (지금 상태). 대화창은 열리지만 질문을 보낼 수 없어요.
+    // 'proxy': 내 서버(프록시)로 질문을 보내요. 아래 endpoint가 필요해요. 서버는 oreums.json만 보고 답해요.
+    provider: 'none',
+    endpoint: '',          // 예: 'https://내-서버/api/chat'
+    timeoutMs: 15000       // 이 시간(밀리초) 안에 답이 없으면 실패 안내를 보여 줘요.
   }
 };

@@ -1,6 +1,7 @@
 # Local test server for the AI recommend slot.
 # - Serves the app files from -Root on http://localhost:<Port>/ (localhost only).
 # - GET /config.js is generated here (provider 'proxy' -> /api/recommend), so the repo's config.js stays 'none'.
+# - POST /api/chat (chatbot, body kind "chat") goes through the same queue as /api/recommend.
 # - POST /api/recommend writes the request to <Queue>\req-<id>.json and waits for <Queue>\res-<id>.json,
 #   which a helper (a sub-agent acting as the AI) writes. See tools\test-ai\wait-request.ps1.
 # ASCII only on purpose (Windows PowerShell 5.1 reads BOM-less files as ANSI).
@@ -27,7 +28,7 @@ Log "server started on port $Port, root $Root"
 
 $mime = @{ '.html' = 'text/html; charset=utf-8'; '.js' = 'application/javascript; charset=utf-8'; '.json' = 'application/json; charset=utf-8';
            '.md' = 'text/markdown; charset=utf-8'; '.css' = 'text/css; charset=utf-8'; '.txt' = 'text/plain; charset=utf-8' }
-$testConfig = "window.JEJU_CONFIG = { ai: { provider: 'proxy', endpoint: '/api/recommend', timeoutMs: 150000, systemPromptPath: 'prompts/system-prompt.md', maxPicks: 3, mock: { behavior: 'ok' } } };"
+$testConfig = "window.JEJU_CONFIG = { ai: { provider: 'proxy', endpoint: '/api/recommend', timeoutMs: 150000, systemPromptPath: 'prompts/system-prompt.md', maxPicks: 3, mock: { behavior: 'ok' } }, chat: { provider: 'proxy', endpoint: '/api/chat', timeoutMs: 150000 } };"
 
 function Send([System.Net.HttpListenerContext]$ctx, [byte[]]$bytes, [string]$type, [int]$status = 200) {
   $ctx.Response.StatusCode = $status
@@ -90,11 +91,12 @@ while ($listener.IsListening) {
     # tidy finished handlers
     for ($i = $pending.Count - 1; $i -ge 0; $i--) { if ($pending[$i].Handle.IsCompleted) { $pending[$i].Ps.Dispose(); $pending.RemoveAt($i) } }
 
-    if ($method -eq 'POST' -and $path -eq '/api/recommend') {
+    # /api/recommend (recommend slot) and /api/chat (chatbot) share one queue; the body's "kind" tells the helper which role to play.
+    if ($method -eq 'POST' -and ($path -eq '/api/recommend' -or $path -eq '/api/chat')) {
       $hb = Join-Path $Queue 'heartbeat.txt'
       $alive = (Test-Path -LiteralPath $hb) -and (((Get-Date) - (Get-Item -LiteralPath $hb).LastWriteTime).TotalSeconds -lt $AgentStaleSec)
-      if (-not $alive) { Log 'POST /api/recommend -> 503 (no agent)'; SendJson $ctx '{"error":"no-agent"}' 503; continue }
-      Log 'POST /api/recommend -> queued'
+      if (-not $alive) { Log "POST $path -> 503 (no agent)"; SendJson $ctx '{"error":"no-agent"}' 503; continue }
+      Log "POST $path -> queued"
       $ps = [powershell]::Create()
       [void]$ps.AddScript($aiHandler).AddArgument($ctx).AddArgument($Queue).AddArgument($WaitSec)
       [void]$pending.Add([pscustomobject]@{ Ps = $ps; Handle = $ps.BeginInvoke() })

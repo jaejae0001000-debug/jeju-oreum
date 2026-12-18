@@ -165,6 +165,24 @@
   .course { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: -4px 0 14px; font-size: 14.5px; }
   .course b { display: block; font-size: 13.5px; color: var(--sea-deep); margin-bottom: 2px; }
   .course p { margin: 0; }
+  /* 오름 도우미 대화창: 말풍선이 아래에서부터 쌓이고, 입력창은 화면 아래에 고정 */
+  .view.flush { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .chatlog { flex: 1; overflow-y: auto; padding: 16px 16px 8px; display: flex; flex-direction: column; gap: 10px; }
+  .chatlog > :first-child { margin-top: auto; }
+  .bub { max-width: 82%; padding: 10px 14px; border-radius: 18px; font-size: 15.5px; line-height: 1.55; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
+  .bub.bot { align-self: flex-start; background: #fff; color: var(--basalt); border: 1px solid var(--line); border-bottom-left-radius: 6px; }
+  .bub.user { align-self: flex-end; background: var(--sea); color: #fff; border-bottom-right-radius: 6px; }
+  .bub.err { background: #fbf1e6; border-color: #efd3b3; }
+  .bub.think { color: var(--stone); display: inline-flex; align-items: center; gap: 8px; }
+  .bub.think .dots { margin: 0; } .bub.think .dots i { width: 7px; height: 7px; margin: 0 2px; }
+  .who { align-self: flex-start; font-size: 13px; font-weight: 800; color: var(--sea-deep); margin: 0 0 -6px 4px; }
+  .chatnote { margin: 0 16px 8px; }
+  .composer { flex: none; display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
+  .composer input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--basalt); background: var(--sand); border: 2px solid var(--line); border-radius: 14px; }
+  .composer input:focus { outline: none; border-color: var(--sea); }
+  .composer .send { flex: none; min-height: 48px; padding: 0 16px; font: inherit; font-size: 16px; font-weight: 800; color: #fff; background: var(--sea-deep); border: 0; border-radius: 14px; cursor: pointer; }
+  .composer input:disabled, .composer .send:disabled { opacity: .5; cursor: not-allowed; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .hidden { display: none !important; }
 </style>
@@ -738,6 +756,8 @@
 <!-- AI 연결: 설정은 config.js 한 곳, 요청·답 처리는 ai.js. 둘 다 없어도 '연결 안 함'으로 동작해요. -->
 <script src="config.js"></script>
 <script src="ai.js"></script>
+<!-- 오름 도우미(챗봇): 설정은 config.js의 chat, 요청·답 처리는 chat.js -->
+<script src="chat.js"></script>
 <script>
 (function () {
   'use strict';
@@ -760,7 +780,8 @@
   var ORDER = { ok: 0, warn: 1, stop: 2 };
 
   // load: loading(불러오는 중) | ok | error(불러오기 실패). stale: 저장해 둔 사본을 쓰는 중. demo: 시연용 상태 화면
-  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null, prefs: {}, ai: { status: 'idle' }, aiToken: 0, recBusy: false, recSkip: [] };
+  var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null, prefs: {}, ai: { status: 'idle' }, aiToken: 0, recBusy: false, recSkip: [],
+    chat: { msgs: [{ role: 'bot', text: '안녕하세요, 오름 도우미예요. 궁금한 오름을 물어보세요. 오르는 시간, 난이도, 분위기처럼 저장된 오름 정보로 답해 드려요.' }], busy: false } };
 
   // ---- 취향 입력 질문 (한 화면에 하나씩) ----
   var PREFS = [
@@ -986,6 +1007,55 @@
         };
       });
     } };
+  }
+
+  // ---- 오름 도우미 대화창 ----
+  var CHAT_ERR = {
+    off: '오름 도우미가 아직 연결되지 않았어요.',
+    timeout: '답이 오래 걸려서 멈췄어요. 잠시 뒤에 다시 물어봐 주세요.',
+    network: '오름 도우미에 연결하지 못했어요. 잠시 뒤에 다시 물어봐 주세요.',
+    server: '오름 도우미에 문제가 생겼어요. 잠시 뒤에 다시 물어봐 주세요.',
+    invalid: '답이 약속한 형식과 달라서 보여 드리지 못했어요. 다시 물어봐 주세요.'
+  };
+  function chatBubbles() {
+    var out = '', prev = null;
+    state.chat.msgs.forEach(function (m) {
+      if (m.role === 'bot' && prev !== 'bot') out += '<span class="who" aria-hidden="true">오름 도우미</span>';
+      out += '<p class="bub ' + (m.role === 'user' ? 'user' : 'bot') + (m.err ? ' err' : '') + '">' +
+        '<span class="sr-only">' + (m.role === 'user' ? '나: ' : '오름 도우미: ') + '</span>' + esc(m.text) + '</p>';
+      prev = m.role;
+    });
+    if (state.chat.busy) {
+      if (prev !== 'bot') out += '<span class="who" aria-hidden="true">오름 도우미</span>';
+      out += '<p class="bub bot think" role="status">생각하는 중…<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></p>';
+    }
+    return out;
+  }
+  // 대화창이 열려 있으면 말풍선만 다시 그리고 맨 아래로 내려요(입력 중인 글은 그대로 둬요).
+  function chatSync() {
+    var log = document.getElementById('chatlog');
+    if (!log) return;
+    log.innerHTML = chatBubbles();
+    log.scrollTop = log.scrollHeight;
+    var inp = document.getElementById('chatIn'), btn = document.getElementById('chatSend');
+    var usable = window.JejuChat && window.JejuChat.status().usable;
+    if (inp) inp.disabled = !usable || state.chat.busy;
+    if (btn) btn.disabled = !usable || state.chat.busy;
+    if (inp && usable && !state.chat.busy) inp.focus({ preventScroll: true });
+  }
+  function chatSend(text) {
+    var q = String(text || '').trim(), c = state.chat;
+    if (!q || c.busy || !window.JejuChat) return;
+    var history = c.msgs.filter(function (m) { return !m.err; });   // 오류 안내는 도우미에게 보내지 않아요
+    c.msgs.push({ role: 'user', text: q });
+    c.busy = true;
+    var inp = document.getElementById('chatIn'); if (inp) inp.value = '';
+    chatSync();
+    window.JejuChat.ask(q, history).then(function (r) {
+      c.msgs.push({ role: 'bot', text: r.answer });
+    }, function (e) {
+      c.msgs.push({ role: 'bot', text: CHAT_ERR[e && e.code] || CHAT_ERR.network, err: true });
+    }).then(function () { c.busy = false; chatSync(); });
   }
 
   // 정보를 불러오는 중이거나 실패했을 때 보여 주는 화면
@@ -1287,17 +1357,33 @@
         } };
     },
 
+    // 오름 도우미: 질문에 답만 하는 챗봇. 답은 서버에 저장된 oreums.json으로만 해요(prompts/chatbot-prompt.md).
+    chat: function () {
+      var st = window.JejuChat ? window.JejuChat.status() : { usable: false };
+      var html = '<div class="chat"><div class="chatlog" id="chatlog" role="log" aria-live="polite" aria-label="오름 도우미와의 대화">' + chatBubbles() + '</div>' +
+        (st.usable ? '' : '<p class="note chatnote" role="status"><b>오름 도우미가 아직 연결되지 않았어요.</b> 연결되면 여기서 질문을 보낼 수 있어요.</p>') +
+        '<form class="composer" id="chatForm" autocomplete="off"><label class="sr-only" for="chatIn">질문</label>' +
+        '<input id="chatIn" type="text" maxlength="200" enterkeyhint="send" placeholder="예: 새별오름은 얼마나 걸려요?"' + (st.usable ? '' : ' disabled') + '>' +
+        '<button type="submit" class="send" id="chatSend"' + (st.usable ? '' : ' disabled') + '>보내기</button></form></div>';
+      return { title: '오름 도우미', bar: true, back: true, tabs: false, flush: true, html: html, after: function () {
+        var f = document.getElementById('chatForm'), inp = document.getElementById('chatIn');
+        chatSync();
+        f.onsubmit = function (e) { e.preventDefault(); chatSend(inp.value); };
+      } };
+    },
+
     home: function () {
       var list = visiblePlaces();
       var body = (state.stale ? '<div class="banner" role="status">최신 정보를 불러오지 못했어요. 저장해 둔 정보를 보여 드려요. <button type="button" class="btn btn-text" id="retry" style="display:inline-grid;width:auto">다시 불러오기</button></div>' : '') +
-        '<button type="button" class="btn btn-secondary" data-go="#/prefs/1" style="margin:0 0 12px">내 취향으로 골라 보기</button>' +
+        '<div class="stack" style="margin:0 0 12px"><button type="button" class="btn btn-secondary" data-go="#/prefs/1">내 취향으로 골라 보기</button>' +
+        '<button type="button" class="btn btn-secondary" data-go="#/chat">오름 도우미에게 묻기</button></div>' +
         '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + ' · ' + esc(state.region) + '</span></div>' +
         '<div class="filters" role="group" aria-label="필터">' +
         '<button type="button" class="chipbtn" style="padding:0 14px" aria-pressed="' + state.onlyOpen + '" id="openOnly">통제 없는 곳만</button>' +
         '<button type="button" class="chipbtn" style="padding:0 14px" id="regionBtn">지역 바꾸기</button></div>';
       if (!list.length) {
         body += '<p class="note" role="status"><b>지금 갈 수 있는 곳을 찾지 못했어요.</b> 범위를 넓혀 볼까요?</p><button type="button" class="btn btn-primary" id="widen">범위 넓히기</button>';
-      } else body += list.map(card).join('');
+      } else body += list.map(function (p) { return card(p); }).join('');   // map의 두 번째 값(순서)이 '이미지 보이기'로 읽히지 않게
       return { title: '지금 가기 좋은 곳', bar: true, back: false, tabs: 'home', html: body, after: function () {
         document.getElementById('openOnly').onclick = function () { state.onlyOpen = !state.onlyOpen; render(); };
         document.getElementById('regionBtn').onclick = function () { go('#/start'); };
@@ -1376,6 +1462,7 @@
     var ld = state.demo === 'loading' ? 'loading' : state.demo === 'error' ? 'error' : state.load;
     var sc = needsData[r.name] && ld !== 'ok' ? statusScreen(r.name, ld) : screens[r.name](r.arg);
     view.innerHTML = sc.html;
+    view.classList.toggle('flush', !!sc.flush);
     view.scrollTop = 0;
     topbar.classList.toggle('hidden', !sc.bar);
     backBtn.classList.toggle('hidden', !sc.back);

@@ -167,3 +167,28 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-ai\serve-test.ps1
 - 확인함: 요청에 고정 지시 전문, 취향 4가지, 오름 22곳, 시연용 상태가 들어감.
 - **못 함:** 실제 AI 서비스나 서버와의 연결. 서버와 AI의 답은 흉내 낸 것으로만 확인했고, 실제 AI가 이 고정 지시를 얼마나 잘 따르는지는 모릅니다.
 - 파일로 직접 열면(`file://`) 브라우저가 `config.js`와 `ai.js`를 불러오지 못하는 곳이 있어도, 화면은 `연결 안 함`으로 안전하게 동작합니다. 웹 주소로 열면 모두 불러옵니다.
+
+## 오름 도우미 대화창 (챗봇)
+
+홈의 "오름 도우미에게 묻기"로 들어가는 대화창(`#/chat`)이에요. 추천과는 따로 움직여요.
+
+```
+ index.html  대화창: 말풍선 · 입력창 · 보내기 · "생각하는 중…"
+     │
+     ▼
+ chat.js ── config.js 의 chat (연결 방식 · 주소 · 제한 시간)
+     │       보내는 것: 질문 + 앞선 대화(최대 6개). 오름 데이터는 보내지 않아요.
+     ▼ POST /api/chat
+ 서버 ── prompts/chatbot-prompt.md (역할: 답만 하는 챗봇, 되묻기·코스 짜기 안 함)
+     │   + 서버에 저장된 oreums.json 만 근거로 답해요. 없으면 "저장된 정보에는 없어요."
+     ▼
+ 답 { answer, ids, found } ── chat.js 가 형식 검사 ── 말풍선으로 표시
+```
+
+| 파일 | 역할 |
+|---|---|
+| `chat.js` | 질문 보내기, 답 형식 검사, 실패 종류(`off`·`timeout`·`network`·`server`·`invalid`) 구분 |
+| `prompts/chatbot-prompt.md` | 챗봇의 고정 지시. 역할·데이터 범위·말투·답 형식·예시 |
+| `config.js`의 `chat` | 지금은 `provider: 'none'`(연결 안 함). 대화창은 열리지만 입력창이 잠겨 있어요 |
+
+**내 컴퓨터 시험:** `tools/test-ai/serve-test.ps1`이 `/api/chat`도 받아서 `/api/recommend`와 같은 대기열에 넣어요. 하위 에이전트가 `wait-request.ps1`로 질문을 받아 `chatbot-prompt.md`대로 답 파일을 써요. 시험 서버가 내려 주는 `config.js`에서만 `chat`이 연결되고, 저장소의 `config.js`는 그대로 `none`이에요.
