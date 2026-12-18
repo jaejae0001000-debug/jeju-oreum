@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var DEFAULTS = { provider: 'none', endpoint: '', timeoutMs: 15000, historyMax: 6, questionMax: 200 };
+  var DEFAULTS = { provider: 'none', endpoint: '', timeoutMs: 15000, historyMax: 10, questionMax: 200 };
   var ANSWER_MAX = 400;   // 말풍선에 쓸 답의 글자 수 상한 (지시는 150자 안팎)
 
   function config() {

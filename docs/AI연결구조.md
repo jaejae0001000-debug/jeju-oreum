@@ -177,9 +177,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-ai\serve-test.ps1
      │
      ▼
  chat.js ── config.js 의 chat (연결 방식 · 주소 · 제한 시간)
-     │       보내는 것: 질문 + 앞선 대화(최대 6개). 오름 데이터는 보내지 않아요.
+     │       보내는 것: 질문 + 앞선 대화(최대 10개). 오름 데이터는 보내지 않아요.
      ▼ POST /api/chat
- 서버 ── prompts/chatbot-prompt.md (역할: 답만 하는 챗봇, 되묻기·코스 짜기 안 함)
+ 서버 ── prompts/chatbot-prompt.md (역할: 질문 답하기 + 코스 짜기. 코스는 조건을 되물어 모은 뒤 짜요)
      │   + 서버에 저장된 oreums.json 만 근거로 답해요. 없으면 "저장된 정보에는 없어요."
      ▼
  답 { answer, ids, found } ── chat.js 가 형식 검사 ── 말풍선으로 표시
@@ -188,7 +188,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-ai\serve-test.ps1
 | 파일 | 역할 |
 |---|---|
 | `chat.js` | 질문 보내기, 답 형식 검사, 실패 종류(`off`·`timeout`·`network`·`server`·`invalid`) 구분 |
-| `prompts/chatbot-prompt.md` | 챗봇의 고정 지시. 역할·데이터 범위·말투·답 형식·예시 |
+| `prompts/chatbot-prompt.md` | 도우미의 고정 지시. 질문 답하기와 코스 짜기(조건 되묻기 → 고르기 → 순서), 확인 필요 정보 숨기기, 말투, 답 형식(`stage` 포함) |
 | `config.js`의 `chat` | 지금은 `provider: 'none'`(연결 안 함). 대화창은 열리지만 입력창이 잠겨 있어요 |
 
 **내 컴퓨터 시험:** `tools/test-ai/serve-test.ps1`이 `/api/chat`도 받아서 `/api/recommend`와 같은 대기열에 넣어요. 하위 에이전트가 `wait-request.ps1`로 질문을 받아 `chatbot-prompt.md`대로 답 파일을 써요. 시험 서버가 내려 주는 `config.js`에서만 `chat`이 연결되고, 저장소의 `config.js`는 그대로 `none`이에요.
