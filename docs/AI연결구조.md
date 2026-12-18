@@ -182,7 +182,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-ai\serve-test.ps1
  서버 ── prompts/chatbot-prompt.md (역할: 질문 답하기 + 코스 짜기. 코스는 조건을 되물어 모은 뒤 짜요)
      │   + 서버에 저장된 oreums.json 만 근거로 답해요. 없으면 "저장된 정보에는 없어요."
      ▼
- 답 { answer, ids, found } ── chat.js 가 형식 검사 ── 말풍선으로 표시
+ 답 { answer, ids, found, stage, course? } ── chat.js 가 형식 검사 ── 말풍선으로 표시
+     코스(stage: course)면 course { summary, stops, note } 를 카드로 그려요.
+     카드의 이름·오르는 시간·난이도는 화면이 oreums.json 에서 직접 가져와요(확인 필요는 "확인 중").
 ```
 
 | 파일 | 역할 |
