@@ -45,3 +45,10 @@ scratch/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# ── 가입자·기록 (테스트 서버가 만드는 파일) ──
+# 아이디와 비밀번호 해시, 사용 기록이 들어 있어요. 절대 올리지 않아요.
+server-data/
+users.json
+records.json
+**/server-data/

@@ -211,6 +211,21 @@
   .quick { flex: none; padding: 6px 12px 0; background: #fff; border-top: 1px solid var(--line); }
   .qbtn { font: inherit; font-size: 14px; font-weight: 800; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 2px solid #b9d0cd; background: var(--sea-light); color: var(--sea-deep); cursor: pointer; }
   .quick + .composer { border-top: 0; }
+  /* 처음 선택 화면·가입·로그인·내 기록 */
+  .btn.choice { gap: 2px; min-height: 70px; padding: 12px 16px; }
+  .btn.choice b { font-size: 17.5px; font-weight: 900; }
+  .btn.choice span { font-size: 14px; font-weight: 600; line-height: 1.4; }
+  .btn-primary.choice span { color: #fff; }
+  .btn-secondary.choice span { color: var(--stone); }
+  .acct { margin: 0 0 10px; font-size: 15px; color: var(--stone); }
+  .acct b { color: var(--sea-deep); }
+  .err { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--stop-bg); color: var(--stop); font-size: 14.5px; font-weight: 700; }
+  .hlist { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 10px; }
+  .hrec { display: grid; gap: 3px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; box-shadow: var(--shadow); }
+  .hrec .hk { font-size: 13px; font-weight: 800; color: var(--sea-deep); }
+  .hrec b { font-size: 16.5px; line-height: 1.4; }
+  .hrec .hs { font-size: 14px; color: var(--stone); }
+  .hrec time { font-size: 13px; color: var(--stone); }
   .cdone { margin: 10px 2px 0; font-size: 14px; font-weight: 800; color: var(--ok-fg, #2a7552); }
   .composer { flex: none; display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
   .composer input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--basalt); background: var(--sand); border: 2px solid var(--line); border-radius: 14px; }
@@ -796,6 +811,8 @@
 <script src="ai.js"></script>
 <!-- 오름 도우미(챗봇): 설정은 config.js의 chat, 요청·답 처리는 chat.js -->
 <script src="chat.js"></script>
+<!-- 가입·로그인: 설정은 config.js의 account, 서버와 주고받는 부분은 account.js -->
+<script src="account.js"></script>
 <script>
 (function () {
   'use strict';
@@ -820,6 +837,51 @@
   // load: loading(불러오는 중) | ok | error(불러오기 실패). stale: 저장해 둔 사본을 쓰는 중. demo: 시연용 상태 화면
   var state = { places: [], region: '전체', onlyOpen: false, alerts: false, picked: {}, load: 'loading', stale: false, demo: null, prefs: {}, ai: { status: 'idle' }, aiToken: 0, recBusy: false, recSkip: [],
     chat: { msgs: [{ role: 'bot', text: '안녕하세요, 오름 도우미예요. 궁금한 오름을 물어보세요. 오르는 시간, 난이도, 분위기처럼 저장된 오름 정보로 답해 드려요.' }], busy: false } };
+
+  // ---- 가입·로그인 ----
+  // 처음 화면에서 '로그인 없이 쓰기'와 '로그인하고 쓰기' 중에 골라요.
+  //  - 로그인 없이 쓰면 지금처럼 쓰고, 서버에 아무것도 보내지 않고 기록도 남기지 않아요.
+  //  - 로그인하면 추천 받은 곳과 정한 코스를 서버의 JSON 파일에 기록하고, '내 기록'에서 볼 수 있어요.
+  state.user = null;
+  var MODE_KEY = 'jeju.mode';
+  function getMode() { try { return window.sessionStorage.getItem(MODE_KEY) || state.modeMem || ''; } catch (e) { return state.modeMem || ''; } }
+  function setMode(m) { state.modeMem = m; try { if (m) window.sessionStorage.setItem(MODE_KEY, m); else window.sessionStorage.removeItem(MODE_KEY); } catch (e) { /* 없어도 돼요 */ } }
+  var ACCT_ERR = {
+    'invalid-id': '아이디는 영어 소문자·숫자·밑줄(_)로 4~20자예요.', 'invalid-pw': '비밀번호는 8~64자로 만들어 주세요. 아이디와 같으면 안 돼요.',
+    exists: '이미 쓰고 있는 아이디예요. 다른 아이디를 골라 주세요.', 'bad-login': '아이디나 비밀번호가 맞지 않아요.',
+    locked: '여러 번 틀려서 잠시 막았어요. 1분 뒤에 다시 해 주세요.', off: '지금은 가입·로그인을 쓸 수 없어요.',
+    network: '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.', timeout: '답이 오래 걸려서 멈췄어요. 다시 해 주세요.', server: '서버에 문제가 생겼어요. 잠시 뒤에 다시 해 주세요.'
+  };
+  function acctErr(e) { return ACCT_ERR[e && e.code] || ACCT_ERR.server; }
+  function acctOn() { return !!(window.JejuAccount && window.JejuAccount.status().usable); }
+  var lastLogged = '';
+  // 로그인한 사람의 기록만 서버로 보내요. 로그인 없이 쓰면 여기서 바로 끝나요. 실패해도 화면은 그대로 두고 넘어가요.
+  function logRecord(rec) {
+    if (!state.user || !acctOn()) return;
+    var key = JSON.stringify(rec);
+    if (key === lastLogged) return;   // 같은 화면을 다시 그릴 때 두 번 남기지 않아요
+    lastLogged = key;
+    window.JejuAccount.addRecord(rec).then(null, function (e) { if (e && e.code === 'auth') sessionEnded(); });
+  }
+  function sessionEnded() {
+    state.user = null; lastLogged = ''; setMode('');
+    window.JejuAccount.logout();
+    toast('로그인이 끝났어요. 다시 로그인해 주세요.');
+    go('#/welcome');
+  }
+  function doLogout() {
+    window.JejuAccount.logout().then(function () {
+      state.user = null; lastLogged = ''; setMode('');
+      toast('로그아웃했어요.'); go('#/welcome');
+    });
+  }
+  function fmtWhen(s) {
+    var d = new Date(s);
+    if (isNaN(d)) return '';
+    var h = d.getHours(), ap = h < 12 ? '오전' : '오후';
+    h = h % 12 || 12;
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + ap + ' ' + h + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
 
   // ---- 취향 입력 질문 (한 화면에 하나씩) ----
   var PREFS = [
@@ -878,7 +940,7 @@
   }
   // ── 결과 복사하기: 친구에게 보내는 글 ──────────────────────────────
   // 첫 줄 제목 → 오름마다 이름·한 줄 이유·오르는 시간 → 마지막 줄 서비스 이름과 주소. 카톡에 붙여도 깨지지 않게 글자만 써요.
-  var SHARE_NAME = '여행자';   // 로그인 이름이 생기기 전까지 쓰는 호칭이에요.
+  var SHARE_NAME = '여행자';   // 친구에게 보내는 글의 호칭이에요. 아이디를 넣지 않아요.
   function shareTime(p) {
     var w = p.walk || {};
     if (!w.summitMinutes && !w.roundTripMinutes) return '확인 못 했어요';
@@ -1334,25 +1396,101 @@
     });
   }
 
+  // 로그인·회원가입 화면 하나를 만들어요. kind: 'login' | 'signup'
+  function authScreen(kind) {
+    var signup = kind === 'signup', on = acctOn(), dis = on ? '' : ' disabled';
+    var html = '<h2 class="big" style="font-size:24px;margin-top:0">' + (signup ? '아이디를 만들어요' : '다시 만나서 반가워요') + '</h2>' +
+      '<p class="lead">' + (signup ? '아이디와 비밀번호만 있으면 돼요. 이름, 전화번호, 이메일은 받지 않아요.' : '로그인하면 추천 받은 곳과 정한 코스를 기록해 둬요.') + '</p>' +
+      (on ? '' : '<p class="note" role="status"><b>지금은 가입·로그인을 쓸 수 없어요.</b> 로그인 서버가 연결되어 있지 않아요. 로그인 없이 그대로 쓸 수 있어요.</p>') +
+      '<form id="authForm" novalidate>' +
+      '<label class="field">아이디<input type="text" name="id" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="영어 소문자·숫자·_ 4~20자"' + dis + '></label>' +
+      '<label class="field">비밀번호<input type="password" name="pw" autocomplete="' + (signup ? 'new-password' : 'current-password') + '" maxlength="64" placeholder="' + (signup ? '8자 이상' : '비밀번호') + '"' + dis + '></label>' +
+      (signup ? '<label class="field">비밀번호 확인<input type="password" name="pw2" autocomplete="new-password" maxlength="64" placeholder="한 번 더 입력"' + dis + '></label>' : '') +
+      '<p class="err hidden" id="authErr" role="alert"></p>' +
+      '<div class="stack"><button type="submit" class="btn btn-primary" id="authBtn"' + dis + '>' + (signup ? '가입하고 시작하기' : '로그인') + '</button></div></form>' +
+      '<p style="text-align:center;margin:8px 0 0"><button type="button" class="btn btn-text" data-go="' + (signup ? '#/login' : '#/signup') + '" style="display:inline-grid;width:auto">' +
+      (signup ? '이미 아이디가 있어요' : '처음이에요 · 회원가입') + '</button></p>' +
+      '<div class="divider">또는</div><div class="stack"><button type="button" class="btn btn-secondary" id="guestBtn">로그인 없이 쓰기</button></div>' +
+      '<p class="small" style="margin-top:14px">' + (signup ? '비밀번호는 알아볼 수 없게 바꿔서 저장해요. 대신 잊어버리면 찾을 수 없어요.' : '비밀번호는 이 화면 밖으로 저장하지 않아요.') + '</p>';
+    return { title: signup ? '회원가입' : '로그인', bar: true, back: true, tabs: false, html: html, after: function () {
+      var form = document.getElementById('authForm'), err = document.getElementById('authErr'), btn = document.getElementById('authBtn');
+      document.getElementById('guestBtn').onclick = function () { setMode('guest'); go('#/start'); };
+      function fail(t) { err.textContent = t; err.classList.remove('hidden'); }
+      form.onsubmit = function (e) {
+        e.preventDefault();
+        err.classList.add('hidden');
+        if (!on) return;
+        var id = form.elements.id.value.trim().toLowerCase(), pw = form.elements.pw.value;
+        if (!/^[a-z0-9_]{4,20}$/.test(id)) { fail(ACCT_ERR['invalid-id']); form.elements.id.focus(); return; }
+        if (pw.length < 8 || pw.length > 64) { fail(signup ? ACCT_ERR['invalid-pw'] : ACCT_ERR['bad-login']); form.elements.pw.focus(); return; }
+        if (signup && pw !== form.elements.pw2.value) { fail('비밀번호가 서로 달라요. 한 번 더 확인해 주세요.'); form.elements.pw2.focus(); return; }
+        btn.disabled = true; btn.textContent = '잠시만요…';
+        window.JejuAccount[signup ? 'signup' : 'login'](id, pw).then(function (u) {
+          form.reset();   // 입력한 비밀번호를 화면에도 남기지 않아요
+          state.user = u; lastLogged = ''; setMode('user');
+          toast(signup ? '가입했어요. 환영해요!' : '로그인했어요.');
+          go('#/start');
+        }, function (e2) {
+          btn.disabled = false; btn.textContent = signup ? '가입하고 시작하기' : '로그인';
+          form.elements.pw.value = ''; if (signup) form.elements.pw2.value = '';
+          fail(acctErr(e2));
+        });
+      };
+    } };
+  }
+
   // ---- 화면 ----
+  function heroHtml() {
+    return '<div class="hero"><div class="brand"><b>지금제주</b><span>제주 여행 도우미</span></div><svg viewBox="0 0 430 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
+      '<circle cx="350" cy="46" r="22" fill="#eec58b"/><path d="M0 120 L90 78 L150 100 L235 40 L320 98 L372 80 L430 118 L430 170 L0 170Z" fill="#b9d2c6" opacity=".75"/>' +
+      '<path d="M0 132 Q70 92 140 126 Q205 90 270 126 Q340 96 430 128 L430 170 L0 170Z" fill="#92b8a5"/>' +
+      '<path d="M0 148 Q60 138 120 148 T240 148 T360 148 T430 148 L430 170 L0 170Z" fill="#2f7479"/></svg></div>';
+  }
+  // 시작 화면 아래쪽에 지금 어떻게 쓰고 있는지 알려 줘요.
+  function acctBlock() {
+    if (state.restoring) return '<p class="acct" role="status">로그인을 확인하고 있어요…</p>';
+    if (state.user) {
+      return '<p class="acct" role="status"><b>' + esc(state.user.id) + '</b>님으로 로그인했어요. 추천 받은 곳과 정한 코스를 기록해요.</p>' +
+        '<div class="stack" style="grid-template-columns:1fr 1fr"><button type="button" class="btn btn-secondary" data-go="#/history">내 기록 보기</button>' +
+        '<button type="button" class="btn btn-secondary" id="logoutBtn">로그아웃</button></div>';
+    }
+    return '<p class="acct">로그인 없이 쓰는 중이에요. 기록은 남기지 않아요.</p>' +
+      '<button type="button" class="btn btn-secondary" data-go="#/login">로그인하고 쓰기</button>';
+  }
+
   var screens = {
+    // 맨 처음 화면: 로그인 없이 쓸지, 로그인하고 쓸지 고르게 해요.
+    welcome: function () {
+      return { title: '', bar: false, tabs: false, html:
+        '<div class="startwrap">' + heroHtml() +
+        '<h1 class="big">어떻게<br>이용할까요?</h1>' +
+        '<p class="lead">로그인하지 않아도 모든 기능을 쓸 수 있어요.</p>' +
+        '<div class="startbottom"><div class="stack">' +
+        '<button type="button" class="btn btn-primary choice" id="guestBtn"><b>로그인 없이 쓰기</b><span>바로 시작해요. 기록은 남기지 않아요.</span></button>' +
+        '<button type="button" class="btn btn-secondary choice" id="userBtn"><b>로그인하고 쓰기</b><span>' +
+        (acctOn() ? '추천 받은 곳과 정한 코스를 저장해 둬요.' : '지금은 로그인 서버가 연결되어 있지 않아요.') + '</span></button></div>' +
+        '<p class="small" style="margin-top:14px">가입할 때는 아이디와 비밀번호만 받아요. 이름, 전화번호, 이메일은 받지 않아요.</p></div></div>',
+        after: function () {
+          document.getElementById('guestBtn').onclick = function () { setMode('guest'); go('#/start'); };
+          document.getElementById('userBtn').onclick = function () { go('#/login'); };
+        } };
+    },
+
     start: function () {
       return { title: '', bar: false, tabs: false, html:
-        '<div class="startwrap"><div class="hero"><div class="brand"><b>지금제주</b><span>제주 여행 도우미</span></div><svg viewBox="0 0 430 170" preserveAspectRatio="xMidYMax slice" aria-hidden="true">' +
-        '<circle cx="350" cy="46" r="22" fill="#eec58b"/><path d="M0 120 L90 78 L150 100 L235 40 L320 98 L372 80 L430 118 L430 170 L0 170Z" fill="#b9d2c6" opacity=".75"/>' +
-        '<path d="M0 132 Q70 92 140 126 Q205 90 270 126 Q340 96 430 128 L430 170 L0 170Z" fill="#92b8a5"/>' +
-        '<path d="M0 148 Q60 138 120 148 T240 148 T360 148 T430 148 L430 170 L0 170Z" fill="#2f7479"/></svg></div>' +
+        '<div class="startwrap">' + heroHtml() +
         '<h1 class="big">오늘, 어디로<br>갈까요?</h1>' +
         '<p class="lead">가까운 오름과 관광지 중 지금 갈 수 있는 곳을 보여 드려요.</p>' +
         '<div class="startbottom"><div class="stack"><button type="button" class="btn btn-primary" id="locBtn">내 위치로 찾기</button>' +
-        '<button type="button" class="btn btn-text" id="pickBtn">위치 없이 지역 고르기</button>' +
-        '<button type="button" class="btn btn-secondary" data-go="#/login">로그인 · 회원가입</button></div>' +
+        '<button type="button" class="btn btn-text" id="pickBtn">위치 없이 지역 고르기</button></div>' +
+        '<div style="margin-top:6px">' + acctBlock() + '</div>' +
         '<div id="regionBox" class="hidden"><h2 class="sec" style="margin-top:14px">지역을 골라 주세요</h2><div class="regions" role="group" aria-label="지역">' +
         ['전체', '제주시', '서귀포시'].map(function (r) { return '<button type="button" class="chipbtn" aria-pressed="false" data-region="' + r + '">' + r + '</button>'; }).join('') +
         '</div></div>' +
         '<p class="small" style="margin-top:18px">시연 화면이에요. 앱 이름은 가칭이고, 위치를 실제로 쓰지 않으며, 통제·날씨는 예시 내용이에요.</p>' +
         '<button type="button" class="btn btn-text" data-go="#/demo" style="font-size:14px">시연용: 불러오는 중·실패·결과 없음 화면 보기</button></div></div>',
         after: function () {
+          var lo = document.getElementById('logoutBtn'); if (lo) lo.onclick = doLogout;
           document.getElementById('locBtn').onclick = function () { state.region = '전체'; toast('시연 중이라 위치를 쓰지 않고 전체를 보여 드려요.'); setTimeout(function () { go('#/home'); }, 700); };
           document.getElementById('pickBtn').onclick = function () { document.getElementById('regionBox').classList.remove('hidden'); };
           Array.prototype.forEach.call(document.querySelectorAll('[data-region]'), function (b) {
@@ -1361,32 +1499,60 @@
         } };
     },
 
-    // 로그인: 화면만 있는 시연용입니다. 입력한 내용은 저장하지도 보내지도 않아요.
-    login: function () {
-      return { title: '로그인', bar: true, back: true, tabs: false, html:
-        '<h2 class="big" style="font-size:24px;margin-top:0">다시 만나서 반가워요</h2>' +
-        '<p class="lead">로그인하면 알림 설정을 기억해 드려요.</p>' +
-        '<form id="loginForm" novalidate>' +
-        '<label class="field">이메일<input type="email" name="email" autocomplete="off" placeholder="example@email.com"></label>' +
-        '<label class="field">비밀번호<input type="password" name="pw" autocomplete="off" placeholder="비밀번호"></label>' +
-        '<div class="stack"><button type="submit" class="btn btn-primary">로그인</button></div></form>' +
-        '<p style="text-align:center;margin:8px 0 0"><button type="button" class="btn btn-text" id="signupBtn" style="display:inline-grid;width:auto">회원가입</button> ' +
-        '<button type="button" class="btn btn-text" id="forgotBtn" style="display:inline-grid;width:auto">비밀번호 찾기</button></p>' +
-        '<div class="divider">또는</div>' +
-        '<div class="stack"><button type="button" class="btn social" data-demo="카카오">카카오로 계속하기</button>' +
-        '<button type="button" class="btn social" data-demo="네이버">네이버로 계속하기</button>' +
-        '<button type="button" class="btn social" data-demo="구글">구글로 계속하기</button>' +
-        '<button type="button" class="btn btn-text" data-go="#/home">로그인 없이 둘러보기</button></div>' +
-        '<p class="small" style="margin-top:14px">시연 화면이에요. 입력한 내용은 저장하거나 보내지 않아요.</p>',
-        after: function () {
-          var soon = function (t) { toast(t + ' 기능은 아직 연결되지 않았어요. (시연 화면)'); };
-          document.getElementById('loginForm').onsubmit = function (e) { e.preventDefault(); soon('로그인'); };
-          document.getElementById('signupBtn').onclick = function () { soon('회원가입'); };
-          document.getElementById('forgotBtn').onclick = function () { soon('비밀번호 찾기'); };
-          Array.prototype.forEach.call(document.querySelectorAll('[data-demo]'), function (b) {
-            b.onclick = function () { soon(b.getAttribute('data-demo') + ' 로그인'); };
+    // 로그인·회원가입: 아이디와 비밀번호만 받아요. 이름·전화번호·이메일은 받지 않아요.
+    // 비밀번호는 서버가 되돌릴 수 없는 해시로만 저장하고, 가입자 정보는 브라우저가 아니라 서버의 JSON 파일에 저장돼요.
+    login: function () { return authScreen('login'); },
+    signup: function () { return authScreen('signup'); },
+
+    // 내 기록: 로그인한 사람이 추천 받은 곳과 정한 코스를 서버에서 불러와 보여 줘요.
+    history: function () {
+      if (state.restoring) return { title: '내 기록', bar: true, back: true, tabs: false, html: '<p class="note" role="status"><b>로그인을 확인하고 있어요.</b></p>' };
+      if (!state.user) return { title: '', bar: false, tabs: false, html: '', after: function () { go(acctOn() ? '#/login' : '#/welcome'); } };
+      var head = '<h2 class="big" style="font-size:22px;margin-top:0">내 기록</h2><p class="lead"><b>' + esc(state.user.id) + '</b>님이 추천 받은 곳과 정한 코스예요. 이 기록은 서버에 저장돼요.</p>';
+      var body = state.load === 'ok' ? '<div id="histBody"><p class="note" role="status"><b>기록을 불러오고 있어요.</b></p></div>'
+        : state.load === 'loading' ? '<p class="note" role="status"><b>오름 정보를 불러오고 있어요.</b></p>'
+        : '<div class="state" role="alert"><p class="lead">오름 정보를 불러오지 못했어요.</p><button type="button" class="btn btn-primary" id="retry">다시 불러오기</button></div>';
+      return { title: '내 기록', bar: true, back: true, tabs: false, html: head + body +
+        '<div class="stack"><button type="button" class="btn btn-text" data-go="#/start">처음으로</button></div>', after: function () {
+        var box = document.getElementById('histBody');
+        if (!box) return;
+        function names(ids) { return (ids || []).map(function (id) { var p = placeById(id); return p ? p.name : '(알 수 없는 오름)'; }); }
+        function item(r) {
+          var n = names(r.ids), s = r.summary, pf = r.prefs;
+          if (r.type === 'course') {
+            return '<li class="hrec"><span class="hk">정한 코스</span><b>' + esc(n.join(' → ')) + '</b>' +
+              (s ? '<span class="hs">' + esc([s.mobility, s.time, s.who].join(' · ')) + '</span>' : '') + '<time>' + esc(fmtWhen(r.at)) + '</time></li>';
+          }
+          var ok = pf && WALK_NAME[pf.walk] && TIME_NAME[pf.time] && VIEW_NAME[pf.view];
+          return '<li class="hrec"><span class="hk">추천 받은 곳</span><b>' + esc(n.join(', ')) + '</b>' +
+            (ok ? '<span class="hs">' + prefSummary(pf) + '</span>' : '') + '<time>' + esc(fmtWhen(r.at)) + '</time></li>';
+        }
+        function load() {
+          window.JejuAccount.records().then(function (list) {
+            if (location.hash !== '#/history') return;
+            list = list.slice().reverse();   // 최근 것이 위로
+            box.innerHTML = list.length
+              ? '<ul class="hlist">' + list.map(item).join('') + '</ul><div class="stack"><button type="button" class="btn btn-secondary" id="clearBtn">기록 모두 지우기</button></div>'
+              : '<p class="note">아직 기록이 없어요. 취향을 골라 추천을 받거나 오름 도우미에서 코스를 정하면 여기에 남아요.</p>';
+            var c = document.getElementById('clearBtn');
+            if (c) c.onclick = function () {
+              if (!c.getAttribute('data-armed')) {   // 한 번 더 눌러야 지워요
+                c.setAttribute('data-armed', '1'); c.textContent = '정말 지울까요? 한 번 더 누르면 지워요';
+                setTimeout(function () { if (document.body.contains(c)) { c.removeAttribute('data-armed'); c.textContent = '기록 모두 지우기'; } }, 4000);
+                return;
+              }
+              c.disabled = true;
+              window.JejuAccount.clearRecords().then(function () { lastLogged = ''; toast('기록을 모두 지웠어요.'); load(); },
+                function (e) { c.disabled = false; toast(acctErr(e)); });
+            };
+          }, function (e) {
+            if (e && e.code === 'auth') { sessionEnded(); return; }
+            box.innerHTML = '<div class="state" role="alert"><p class="lead">' + esc(acctErr(e)) + '</p><button type="button" class="btn btn-primary" id="histRetry">다시 불러오기</button></div>';
+            document.getElementById('histRetry').onclick = function () { box.innerHTML = '<p class="note" role="status"><b>기록을 불러오고 있어요.</b></p>'; load(); };
           });
-        } };
+        }
+        load();
+      } };
     },
 
     // 취향 입력: 질문 하나씩 (#/prefs/1 ~ #/prefs/4)
@@ -1461,6 +1627,8 @@
         '<div id="shareBox"></div>';
       return { title: '추천 결과', bar: true, back: true, tabs: 'home', html: html, after: function () {
         var b = document.getElementById('aiBtn'), t = document.getElementById('aiToggle'), c = document.getElementById('copyBtn'), a = document.getElementById('againBtn');
+        // 로그인했을 때만: 지금 화면에 보이는 추천을 기록으로 남겨요. 로그인 없이 쓰면 아무것도 보내지 않아요.
+        logRecord({ type: 'recs', ids: shown.map(function (x) { return x.p.id; }), prefs: { who: P.who, walk: P.walk, time: P.time, view: P.view } });
         if (b) b.onclick = function () { askAI(P); };
         if (t) t.onclick = function () { state.ai.view = state.ai.view === 'rule' ? 'ai' : 'rule'; render(); };
         if (c) c.onclick = function () { copyResult(shareText(shown)); };
@@ -1528,6 +1696,7 @@
           if (!m) return;
           if (b.getAttribute('data-chat-act') === 'pick') {
             m.settled = 'chosen';
+            logRecord({ type: 'course', ids: m.course.stops.map(function (x) { return x.id; }), summary: m.course.summary });   // 로그인했을 때만 기록해요
             c.msgs.push({ role: 'bot', text: '이 코스로 정했어요. ' + m.course.stops.map(function (x) { return placeById(x.id).name; }).join(' → ') + ' 순서예요.' });
           } else if (m.source === 'rule') {   // 규칙 코스: 바꿀 조건을 버튼으로 골라요
             m.settled = 'changed';
@@ -1624,7 +1793,8 @@
   // ---- 이동 ----
   function go(hash) { if (location.hash === hash) render(); else location.hash = hash; }
   function route() {
-    var h = location.hash || '#/start', m = h.match(/^#\/([a-z]+)(?:\/(\d+))?$/);
+    // 처음 열면(주소에 화면이 없으면) 로그인 여부를 고르는 화면부터 보여 줘요. 한 번 골랐으면 시작 화면으로 가요.
+    var h = location.hash || (state.user || getMode() ? '#/start' : '#/welcome'), m = h.match(/^#\/([a-z]+)(?:\/(\d+))?$/);
     return { name: m && screens[m[1]] ? m[1] : 'start', arg: m && m[2] };
   }
   function render() {
@@ -1676,6 +1846,12 @@
     fetch('oreums.json', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
       .then(function (d) { done(d, false); }).catch(function () { fromCopy(true); });
   }
+  // 이 탭에서 이미 로그인했다면(새로고침) 서버에 확인해서 이어 가요. 확인이 안 되면 로그인 없이 쓰는 상태로 돌아가요.
+  if (window.JejuAccount && window.JejuAccount.hasToken() && acctOn()) {
+    state.restoring = true;   // 확인이 끝날 때까지 '로그인했는지'를 단정하지 않아요
+    window.JejuAccount.me().then(function (u) { state.user = u; setMode('user'); },
+      function () { state.user = null; if (getMode() === 'user') setMode(''); }).then(function () { state.restoring = false; render(); });
+  } else if (getMode() === 'user') setMode('');
   loadData();
 })();
 </script>

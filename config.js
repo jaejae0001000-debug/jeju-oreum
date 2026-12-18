@@ -38,5 +38,16 @@ window.JEJU_CONFIG = {
     provider: 'none',
     endpoint: '',          // 예: 'https://내-서버/api/chat'
     timeoutMs: 15000       // 이 시간(밀리초) 안에 답이 없으면 실패 안내를 보여 줘요.
+  },
+
+  // 가입·로그인. 요청·답 처리는 account.js
+  // 아이디와 비밀번호만 받아요(이름·전화번호·이메일은 받지 않아요). 비밀번호는 서버가 되돌릴 수 없는 해시로만 저장해요.
+  // 가입자와 기록은 브라우저가 아니라 서버의 JSON 파일에 저장돼요.
+  account: {
+    // 'none' : 연결 안 함 (지금 상태). '로그인 없이 쓰기'만 돼요.
+    // 'proxy': 내 서버로 보내요. 아래 endpoint가 필요해요. 반드시 https 주소여야 해요(비밀번호가 오가요).
+    provider: 'none',
+    endpoint: '',          // 예: 'https://내-서버/api/account'
+    timeoutMs: 10000
   }
 };
