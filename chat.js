@@ -31,7 +31,27 @@
     if (typeof d.answer !== 'string' || !d.answer.trim()) throw fail('invalid', 'answer');
     if (d.answer.length > ANSWER_MAX) throw fail('invalid', 'answer-too-long');
     if (d.ids !== undefined && !(Array.isArray(d.ids) && d.ids.every(function (n) { return typeof n === 'number'; }))) throw fail('invalid', 'ids');
-    return { answer: d.answer.trim(), ids: d.ids || [], found: d.found !== false };
+    var out = { answer: d.answer.trim(), ids: d.ids || [], found: d.found !== false, stage: typeof d.stage === 'string' ? d.stage : '' };
+    if (d.course !== undefined && d.course !== null) out.course = validateCourse(d.course);
+    return out;
+  }
+
+  // 코스 카드용 답 검사: summary(조건 3가지) + stops(순서·id·이유) + note(선택). 모양이 틀리면 거절해요.
+  function validateCourse(c) {
+    function text(v, max) { return typeof v === 'string' && v.trim() && v.length <= max ? v.trim() : null; }
+    if (!c || typeof c !== 'object' || !c.summary || typeof c.summary !== 'object') throw fail('invalid', 'course');
+    var s = { mobility: text(c.summary.mobility, 20), time: text(c.summary.time, 20), who: text(c.summary.who, 20) };
+    if (!s.mobility || !s.time || !s.who) throw fail('invalid', 'course-summary');
+    if (!Array.isArray(c.stops) || c.stops.length < 1 || c.stops.length > 3) throw fail('invalid', 'course-stops');
+    var seen = {}, stops = c.stops.map(function (x) {
+      var reason = x && text(x.reason, 120);
+      if (!x || typeof x.id !== 'number' || !reason || seen[x.id]) throw fail('invalid', 'course-stop');
+      seen[x.id] = 1;
+      return { id: x.id, reason: reason };
+    });
+    var note = c.note === undefined || c.note === null ? '' : text(c.note, 120);
+    if (note === null) throw fail('invalid', 'course-note');
+    return { summary: s, stops: stops, note: note };
   }
 
   // 질문 한 개를 보내고 답을 돌려줘요. 실패하면 code가 붙은 오류로 거절해요.

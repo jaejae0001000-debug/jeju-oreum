@@ -186,6 +186,24 @@
   .bub.think .dots { margin: 0; } .bub.think .dots i { width: 7px; height: 7px; margin: 0 2px; }
   .who { align-self: flex-start; font-size: 13px; font-weight: 800; color: var(--sea-deep); margin: 0 0 -6px 4px; }
   .chatnote { margin: 0 16px 8px; }
+  /* 코스 카드: 대화창 안에서 도우미 말풍선 바로 아래에 이어서 보여요 */
+  .coursebox { align-self: flex-start; width: min(100%, 360px); margin-top: -4px; background: var(--sea-light); border: 1px solid #cfe0de; border-radius: 18px; border-top-left-radius: 6px; padding: 12px; }
+  .csum { margin: 0 0 10px; font-size: 14.5px; font-weight: 800; color: var(--sea-deep); }
+  .csum .k { display: inline-block; margin-right: 8px; padding: 2px 8px; border-radius: 999px; background: #fff; font-size: 12.5px; color: var(--stone); font-weight: 800; }
+  .clist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ccard { display: flex; gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+  .cno { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--tangerine); color: var(--basalt); font-weight: 900; font-size: 15px; }
+  .cbody { min-width: 0; flex: 1; }
+  .cbody h3 { margin: 0 0 2px; font-size: 17px; color: var(--basalt); }
+  .cfacts { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 2px 12px; font-size: 13.5px; color: var(--stone); }
+  .cfacts b { color: var(--basalt); font-weight: 800; }
+  .creason { margin: 0; font-size: 14.5px; color: var(--sea-deep); font-weight: 700; }
+  .cnote { margin: 10px 2px 0; font-size: 13px; color: var(--stone); }
+  .cbtns { display: grid; gap: 8px; margin-top: 12px; }
+  .cbtn { font: inherit; font-size: 15.5px; font-weight: 800; min-height: 48px; border-radius: 14px; border: 2px solid #b9d0cd; background: #fff; color: var(--sea-deep); cursor: pointer; }
+  .cbtn.primary { background: var(--sea); border-color: var(--sea); color: #fff; }
+  .cbtn:active { transform: scale(.98); }
+  .cdone { margin: 10px 2px 0; font-size: 14px; font-weight: 800; color: var(--ok-fg, #2a7552); }
   .composer { flex: none; display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid var(--line); }
   .composer input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; font: inherit; font-size: 16px; color: var(--basalt); background: var(--sand); border: 2px solid var(--line); border-radius: 14px; }
   .composer input:focus { outline: none; border-color: var(--sea); }
@@ -1029,12 +1047,31 @@
     server: '오름 도우미에 문제가 생겼어요. 잠시 뒤에 다시 물어봐 주세요.',
     invalid: '답이 약속한 형식과 달라서 보여 드리지 못했어요. 다시 물어봐 주세요.'
   };
+  // 코스 카드: 오름 이름·오르는 시간·난이도는 oreums.json(화면이 가진 데이터)에서 직접 가져와요. 도우미가 쓴 글은 '추천 이유'만 써요.
+  // 확인 필요인 오름은 숫자를 보여 주지 않고 '확인 중'이라고만 해요(prompts/chatbot-prompt.md 2장과 같은 규칙).
+  function courseTime(p) { return p.verifyStatus === '확인 필요' ? '확인 중' : climbText(p); }
+  function courseHtml(m, canAct) {
+    var c = m.course, s = c.summary;
+    var html = '<div class="coursebox" role="group" aria-label="추천 코스">' +
+      '<p class="csum"><span class="k">내 조건</span>' + esc(s.mobility) + ' · ' + esc(s.time) + ' · ' + esc(s.who) + '</p><ol class="clist">' +
+      c.stops.map(function (x, i) {
+        var p = placeById(x.id);
+        return '<li class="ccard"><span class="cno" aria-hidden="true">' + (i + 1) + '</span><div class="cbody"><h3><span class="sr-only">' + (i + 1) + '번째 </span>' + esc(p.name) + '</h3>' +
+          '<p class="cfacts"><span>오르는 시간 <b>' + esc(courseTime(p)) + '</b></span><span>난이도 <b>' + esc(p.difficulty || '확인 못 했어요') + '</b></span></p>' +
+          '<p class="creason">' + esc(x.reason) + '</p></div></li>';
+      }).join('') + '</ol>' + (c.note ? '<p class="cnote">' + esc(c.note) + '</p>' : '');
+    if (canAct) html += '<div class="cbtns"><button type="button" class="cbtn primary" data-chat-act="pick">이 코스로 정하기</button><button type="button" class="cbtn" data-chat-act="change">조건 바꾸기</button></div>';
+    else if (m.settled === 'chosen') html += '<p class="cdone" role="status">이 코스로 정했어요</p>';
+    return html + '</div>';
+  }
   function chatBubbles() {
-    var out = '', prev = null;
-    state.chat.msgs.forEach(function (m) {
+    var out = '', prev = null, lastCourse = -1;
+    state.chat.msgs.forEach(function (m, i) { if (m.course) lastCourse = i; });
+    state.chat.msgs.forEach(function (m, i) {
       if (m.role === 'bot' && prev !== 'bot') out += '<span class="who" aria-hidden="true">오름 도우미</span>';
       out += '<p class="bub ' + (m.role === 'user' ? 'user' : 'bot') + (m.err ? ' err' : '') + '">' +
         '<span class="sr-only">' + (m.role === 'user' ? '나: ' : '오름 도우미: ') + '</span>' + esc(m.text) + '</p>';
+      if (m.course) out += courseHtml(m, i === lastCourse && !m.settled && !state.chat.busy);   // 버튼은 가장 최근 코스에만
       prev = m.role;
     });
     if (state.chat.busy) {
@@ -1064,8 +1101,10 @@
     var inp = document.getElementById('chatIn'); if (inp) inp.value = '';
     chatSync();
     window.JejuChat.ask(q, history).then(function (r) {
-      c.msgs.push({ role: 'bot', text: r.answer });
-    }, function (e) {
+      // 코스의 오름 번호가 저장된 데이터에 없으면 카드를 그릴 수 없으니 형식이 틀린 답으로 봐요.
+      if (r.course && r.course.stops.some(function (x) { return !placeById(x.id); })) { var bad = new Error('unknown-id'); bad.code = 'invalid'; throw bad; }
+      c.msgs.push({ role: 'bot', text: r.answer, course: r.course });
+    }).then(null, function (e) {
       c.msgs.push({ role: 'bot', text: CHAT_ERR[e && e.code] || CHAT_ERR.network, err: true });
     }).then(function () { c.busy = false; chatSync(); });
   }
@@ -1381,6 +1420,22 @@
         var f = document.getElementById('chatForm'), inp = document.getElementById('chatIn');
         chatSync();
         f.onsubmit = function (e) { e.preventDefault(); chatSend(inp.value); };
+        // 코스 카드 아래 버튼: 도우미에게 다시 묻지 않고 화면에서 바로 처리해요.
+        document.getElementById('chatlog').onclick = function (e) {
+          var b = e.target.closest('[data-chat-act]'), c = state.chat;
+          if (!b || c.busy) return;
+          var m = c.msgs.filter(function (x) { return x.course && !x.settled; }).pop();
+          if (!m) return;
+          if (b.getAttribute('data-chat-act') === 'pick') {
+            m.settled = 'chosen';
+            c.msgs.push({ role: 'bot', text: '이 코스로 정했어요. ' + m.course.stops.map(function (x) { return placeById(x.id).name; }).join(' → ') + ' 순서예요.' });
+          } else {
+            m.settled = 'changed';
+            c.msgs.push({ role: 'bot', text: '어떤 조건을 바꿀까요? 이동수단, 가능한 시간, 함께 가는 사람 중에 알려 주세요.' });
+          }
+          chatSync();
+          var i = document.getElementById('chatIn'); if (i && !i.disabled) i.focus();
+        };
       } };
     },
 
