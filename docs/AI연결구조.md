@@ -170,7 +170,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools\test-ai\serve-test.ps1
 
 ## 오름 도우미 대화창 (챗봇)
 
-홈의 "오름 도우미에게 묻기"로 들어가는 대화창(`#/chat`)이에요. 추천과는 따로 움직여요.
+시작 화면과 홈 화면 오른쪽 아래에 떠 있는 "도우미" 아이콘을 누르면 열리는 대화창(`#/chat`)이에요. 추천과는 따로 움직여요.
 
 ```
  index.html  대화창: 말풍선 · 입력창 · 보내기 · "생각하는 중…"

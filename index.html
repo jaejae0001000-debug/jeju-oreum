@@ -165,6 +165,14 @@
   .course { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; margin: -4px 0 14px; font-size: 14.5px; }
   .course b { display: block; font-size: 13.5px; color: var(--sea-deep); margin-bottom: 2px; }
   .course p { margin: 0; }
+  /* 떠 있는 오름 도우미 아이콘 (시작·홈 화면) */
+  .fab { position: absolute; right: 16px; bottom: 20px; z-index: 4; width: 64px; height: 64px; border: 0; border-radius: 50%; background: var(--sea-deep); color: #fff; cursor: pointer;
+         display: grid; place-items: center; align-content: center; gap: 1px; padding: 0; font: inherit; box-shadow: 0 6px 18px rgba(31,82,86,.35), 0 0 0 3px #fff; }
+  .fab svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+  .fab .fab-label { font-size: 11px; font-weight: 800; line-height: 1; }
+  .fab:active { transform: scale(.95); }
+  .fab:focus-visible { outline: 3px solid var(--tangerine); outline-offset: 3px; }
+  .view.has-fab { padding-bottom: 100px; }
   /* 오름 도우미 대화창: 말풍선이 아래에서부터 쌓이고, 입력창은 화면 아래에 고정 */
   .view.flush { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
   .chat { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -200,6 +208,10 @@
     <button type="button" data-go="#/alerts"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg>주의 사항</button>
     <button type="button" data-go="#/settings"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15z"/><path d="M10 21h4"/></svg>알림</button>
   </nav>
+  <button type="button" class="fab hidden" id="chatFab" data-go="#/chat" aria-label="오름 도우미에게 묻기">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5A2.5 2.5 0 016.5 3h11A2.5 2.5 0 0120 5.5v8a2.5 2.5 0 01-2.5 2.5H11l-4.5 4v-4h0A2.5 2.5 0 014 13.5z"/><circle cx="8.5" cy="9.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="12" cy="9.5" r="1.1" fill="currentColor" stroke="none"/><circle cx="15.5" cy="9.5" r="1.1" fill="currentColor" stroke="none"/></svg>
+    <span class="fab-label" aria-hidden="true">도우미</span>
+  </button>
   <div class="toast hidden" id="toast" role="status"></div>
 </div>
 
@@ -1375,8 +1387,7 @@
     home: function () {
       var list = visiblePlaces();
       var body = (state.stale ? '<div class="banner" role="status">최신 정보를 불러오지 못했어요. 저장해 둔 정보를 보여 드려요. <button type="button" class="btn btn-text" id="retry" style="display:inline-grid;width:auto">다시 불러오기</button></div>' : '') +
-        '<div class="stack" style="margin:0 0 12px"><button type="button" class="btn btn-secondary" data-go="#/prefs/1">내 취향으로 골라 보기</button>' +
-        '<button type="button" class="btn btn-secondary" data-go="#/chat">오름 도우미에게 묻기</button></div>' +
+        '<button type="button" class="btn btn-secondary" data-go="#/prefs/1" style="margin:0 0 12px">내 취향으로 골라 보기</button>' +
         '<div class="meta"><span class="demo">시연용 예시</span><span class="small">' + ASOF + ' · ' + esc(state.region) + '</span></div>' +
         '<div class="filters" role="group" aria-label="필터">' +
         '<button type="button" class="chipbtn" style="padding:0 14px" aria-pressed="' + state.onlyOpen + '" id="openOnly">통제 없는 곳만</button>' +
@@ -1463,11 +1474,16 @@
     var sc = needsData[r.name] && ld !== 'ok' ? statusScreen(r.name, ld) : screens[r.name](r.arg);
     view.innerHTML = sc.html;
     view.classList.toggle('flush', !!sc.flush);
+    // 떠 있는 도우미 아이콘: 시작 화면과 홈 화면에만. 아래 탭이 있으면 탭 위에 띄워요.
+    var fab = document.getElementById('chatFab'), showFab = r.name === 'start' || (r.name === 'home' && ld === 'ok');
+    fab.classList.toggle('hidden', !showFab);
+    view.classList.toggle('has-fab', showFab);
     view.scrollTop = 0;
     topbar.classList.toggle('hidden', !sc.bar);
     backBtn.classList.toggle('hidden', !sc.back);
     topTitle.textContent = sc.title || '';
     tabs.classList.toggle('hidden', !sc.tabs);
+    if (showFab) fab.style.bottom = (sc.tabs ? tabs.offsetHeight + 16 : 20) + 'px';
     Array.prototype.forEach.call(tabs.querySelectorAll('button'), function (b) {
       var on = (sc.tabs === 'home' && b.getAttribute('data-go') === '#/home') || ('#/' + sc.tabs === b.getAttribute('data-go'));
       if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -1483,6 +1499,7 @@
     if (t && !t.id) { e.preventDefault(); go(t.getAttribute('data-go')); }
   });
   document.getElementById('homeBtn').onclick = function () { go('#/start'); };
+  document.getElementById('chatFab').onclick = function () { go('#/chat'); };
   backBtn.onclick = function () { if (history.length > 1) history.back(); else go('#/home'); };
   window.addEventListener('hashchange', render);
 
